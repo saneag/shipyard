@@ -13,7 +13,7 @@ const g = globalThis as unknown as { __shipyardServices?: Services };
 
 export function getServices(): Services {
   if (g.__shipyardServices) return g.__shipyardServices;
-  const dataDir = path.resolve(process.env.SHIPYARD_DATA_DIR ?? "./data");
+  const dataDir = path.resolve(/*turbopackIgnore: true*/ process.env.SHIPYARD_DATA_DIR ?? "./data");
   fs.mkdirSync(dataDir, { recursive: true });
   const apps = loadConfig(
     process.env.SHIPYARD_CONFIG ?? "./apps.yaml",

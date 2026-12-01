@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { History } from "lucide-react";
+import { AppHistory } from "@/components/AppHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConsoleIcon } from "./ConsoleIcon";
 import { LogViewer } from "./LogViewer";
 
@@ -42,6 +45,7 @@ function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
 
 export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onStopDeployment }: Props) {
   const [showLogs, setShowLogs] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const current = app.activeRun ?? app.lastRun;
   const status = current?.status ?? "idle";
   const service = serviceState(app.version);
@@ -78,10 +82,14 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
             </>
           )}
           {current && (
-            <Button asChild variant="outline" size="icon" title="Open history in a new tab">
-              <a href={`/apps/${app.id}/history`} target="_blank" rel="noopener noreferrer" aria-label={`${app.name} history`}>
-                <ExternalLink />
-              </a>
+            <Button
+              variant="outline"
+              size="icon"
+              title="Run history"
+              aria-label={`${app.name} history`}
+              onClick={() => setShowHistory(true)}
+            >
+              <History />
             </Button>
           )}
         </div>
@@ -97,6 +105,17 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
         <div className="mt-1.5 text-sm text-amber-400">Cancelled, state unknown. Check the version above.</div>
       )}
       {showLogs && current && <LogViewer key={current.id} runId={current.id} />}
+      <Dialog open={showHistory} onOpenChange={setShowHistory}>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{app.name} history</DialogTitle>
+            <DialogDescription className="sr-only">Past runs of {app.name}</DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="min-h-0 flex-1">
+            <AppHistory appId={app.id} />
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

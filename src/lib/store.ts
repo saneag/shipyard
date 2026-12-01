@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { batches, runs, type BatchMode, type Run } from "./schema";
 
@@ -98,5 +98,25 @@ export class Store {
       .set({ status: "failed", finishedAt: Date.now() })
       .where(keepAppIds.length ? and(active, notInArray(runs.appId, keepAppIds)) : active)
       .run().changes;
+  }
+
+  // Finished runs created before the cutoff, except the newest run of every app.
+  listRunsOlderThan(cutoff: number): Run[] {
+    const newest = this.db
+      .select({ id: sql<string>`(select r2.id from runs r2 where r2.app_id = ${runs.appId} order by r2.created_at desc, r2.rowid desc limit 1)` })
+      .from(runs)
+      .all()
+      .map((r) => r.id);
+    return this.db
+      .select()
+      .from(runs)
+      .where(and(lt(runs.createdAt, cutoff), notInArray(runs.status, ["queued", "running"]), notInArray(runs.id, newest)))
+      .all();
+  }
+
+  deleteRuns(ids: string[]): void {
+    if (ids.length === 0) return;
+    this.db.delete(runs).where(inArray(runs.id, ids)).run();
+    this.db.delete(batches).where(notInArray(batches.id, this.db.select({ id: runs.batchId }).from(runs))).run();
   }
 }

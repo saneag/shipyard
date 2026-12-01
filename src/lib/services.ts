@@ -3,6 +3,7 @@ import path from "node:path";
 import { loadConfig, type AppConfig } from "./config";
 import { openDb } from "./db";
 import { createNotifier } from "./notify";
+import { pruneOldRuns, retentionDays } from "./prune";
 import { Runner } from "./runner";
 import { Scheduler } from "./scheduler";
 import { Store } from "./store";
@@ -24,5 +25,15 @@ export function getServices(): Services {
   const runner = new Runner(store);
   const scheduler = new Scheduler(store, runner, apps, path.join(dataDir, "logs"), createNotifier());
   scheduler.reconcile();
+  const logDir = path.join(dataDir, "logs");
+  const prune = () => {
+    try {
+      pruneOldRuns(store, logDir, retentionDays());
+    } catch (err) {
+      console.error("Pruning old runs failed", err);
+    }
+  };
+  prune();
+  setInterval(prune, 24 * 60 * 60 * 1000).unref();
   return (g.__shipyardServices = { store, runner, scheduler, apps });
 }

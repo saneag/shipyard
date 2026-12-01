@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { Db } from "./db";
+import { batches, runs, type BatchMode, type Run } from "./schema";
+
+export type { Run } from "./schema";
+
+type RunPatch = Partial<Pick<Run, "status" | "exitCode" | "startedAt" | "finishedAt">>;
+
+export class Store {
+  constructor(private db: Db) {}
+
+  createBatch(mode: BatchMode): string {
+    const id = randomUUID();
+    this.db.insert(batches).values({ id, mode, createdAt: Date.now() }).run();
+    return id;
+  }
+
+  getBatch(id: string) {
+    return this.db.select().from(batches).where(eq(batches.id, id)).get();
+  }
+
+  createRun(input: { appId: string; batchId: string; logDir: string }): Run {
+    const id = randomUUID();
+    const row: Run = {
+      id,
+      appId: input.appId,
+      batchId: input.batchId,
+      status: "queued",
+      exitCode: null,
+      startedAt: null,
+      finishedAt: null,
+      logPath: path.join(input.logDir, `${id}.log`),
+      createdAt: Date.now(),
+    };
+    this.db.insert(runs).values(row).run();
+    return row;
+  }
+
+  getRun(id: string): Run | undefined {
+    return this.db.select().from(runs).where(eq(runs.id, id)).get();
+  }
+
+  updateRun(id: string, patch: RunPatch): void {
+    this.db.update(runs).set(patch).where(eq(runs.id, id)).run();
+  }
+
+  listRuns(opts: { appId?: string; limit?: number } = {}): Run[] {
+    return this.db
+      .select()
+      .from(runs)
+      .where(opts.appId ? eq(runs.appId, opts.appId) : undefined)
+      .orderBy(desc(runs.createdAt), desc(sql`rowid`))
+      .limit(opts.limit ?? 50)
+      .all();
+  }
+
+  listBatchRuns(batchId: string): Run[] {
+    return this.db
+      .select()
+      .from(runs)
+      .where(eq(runs.batchId, batchId))
+      .orderBy(asc(runs.createdAt), asc(sql`rowid`))
+      .all();
+  }
+
+  activeRunForApp(appId: string): Run | undefined {
+    return this.db
+      .select()
+      .from(runs)
+      .where(and(eq(runs.appId, appId), inArray(runs.status, ["queued", "running"])))
+      .get();
+  }
+
+  lastRunForApp(appId: string): Run | undefined {
+    return this.listRuns({ appId, limit: 1 })[0];
+  }
+
+  failOrphans(): number {
+    return this.db
+      .update(runs)
+      .set({ status: "failed", finishedAt: Date.now() })
+      .where(inArray(runs.status, ["queued", "running"]))
+      .run().changes;
+  }
+}

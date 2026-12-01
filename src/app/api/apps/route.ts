@@ -1,0 +1,22 @@
+import { guardRequest } from "@/lib/guard";
+import { toPublicRun } from "@/lib/http";
+import { getServices } from "@/lib/services";
+import { fetchVersion } from "@/lib/version";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const denied = await guardRequest(req);
+  if (denied) return denied;
+  const { apps, store } = getServices();
+  const result = await Promise.all(
+    apps.map(async (app) => ({
+      id: app.id,
+      name: app.name,
+      version: await fetchVersion(app.versionUrl),
+      activeRun: toPublicRun(store.activeRunForApp(app.id)),
+      lastRun: toPublicRun(store.lastRunForApp(app.id)),
+    })),
+  );
+  return Response.json({ apps: result });
+}

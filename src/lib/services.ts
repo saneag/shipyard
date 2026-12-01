@@ -1,0 +1,26 @@
+import fs from "node:fs";
+import path from "node:path";
+import { loadConfig, type AppConfig } from "./config";
+import { openDb } from "./db";
+import { Runner } from "./runner";
+import { Scheduler } from "./scheduler";
+import { Store } from "./store";
+
+type Services = { store: Store; runner: Runner; scheduler: Scheduler; apps: AppConfig[] };
+
+const g = globalThis as unknown as { __shipyardServices?: Services };
+
+export function getServices(): Services {
+  if (g.__shipyardServices) return g.__shipyardServices;
+  const dataDir = path.resolve(process.env.SHIPYARD_DATA_DIR ?? "./data");
+  fs.mkdirSync(dataDir, { recursive: true });
+  const apps = loadConfig(
+    process.env.SHIPYARD_CONFIG ?? "./apps.yaml",
+    process.env.SHIPYARD_BIN_DIR ?? "~/bin",
+  );
+  const store = new Store(openDb(path.join(dataDir, "shipyard.db")));
+  store.failOrphans();
+  const runner = new Runner(store);
+  const scheduler = new Scheduler(store, runner, apps, path.join(dataDir, "logs"));
+  return (g.__shipyardServices = { store, runner, scheduler, apps });
+}

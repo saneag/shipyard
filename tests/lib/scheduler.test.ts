@@ -59,6 +59,35 @@ describe("Scheduler", () => {
     expect(notify.mock.calls.map(([e]) => `${e.appName}:${e.action}`)).toEqual(["bad:deploy", "bad:stop"]);
   });
 
+  it("runs a self-deploy app detached, never alongside others or as a stop", async () => {
+    const shipyard = { ...app("shipyard", "true"), selfDeploy: true };
+    store = new Store(openDb(":memory:"));
+    const runner = { start: vi.fn(), startDetached: vi.fn().mockResolvedValue(undefined), isActive: () => false };
+    scheduler = new Scheduler(store, runner as unknown as Runner, [shipyard, app("b", "true")], path.join(dir, "logs"));
+    expect(() => scheduler.startBatch(["shipyard", "b"], "parallel")).toThrow(ValidationError);
+    expect(() => scheduler.startBatch(["shipyard"], "parallel", "stop")).toThrow(/cannot be stopped/);
+    const { runIds, done } = scheduler.startBatch(["shipyard"], "parallel");
+    await done;
+    expect(runner.start).not.toHaveBeenCalled();
+    expect(runner.startDetached).toHaveBeenCalledWith(runIds[0], shipyard.script, [], expect.stringMatching(/\.result$/));
+  });
+
+  it("settles a detached run from its result file and never emails for it", async () => {
+    const shipyard = { ...app("shipyard", "true"), selfDeploy: true };
+    store = new Store(openDb(":memory:"));
+    const notify = vi.fn();
+    const runner = { start: vi.fn(), startDetached: vi.fn().mockResolvedValue(undefined), isActive: () => false };
+    scheduler = new Scheduler(store, runner as unknown as Runner, [shipyard], path.join(dir, "logs"), notify);
+    const { runIds, done } = scheduler.startBatch(["shipyard"], "parallel");
+    await done;
+    expect(store.getRun(runIds[0])?.status).toBe("queued");
+    store.updateRun(runIds[0], { status: "running", startedAt: Date.now() });
+    fs.writeFileSync(path.join(dir, "logs", `${runIds[0]}.result`), JSON.stringify({ status: "failed", exitCode: 1 }));
+    scheduler.reconcile();
+    expect(store.getRun(runIds[0])?.status).toBe("failed");
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("runs a parallel batch", async () => {
     setup((o) => [app("a", `echo a >> ${o}`), app("b", `echo b >> ${o}`)]);
     const { batchId, done } = scheduler.startBatch(["a", "b"], "parallel");

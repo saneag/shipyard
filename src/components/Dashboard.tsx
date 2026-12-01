@@ -86,8 +86,8 @@ export function Dashboard() {
 
   const chosenApps = apps.filter((a) => selected.has(a.id));
   const deployable = chosenApps.filter((a) => !a.activeRun);
-  const deploying = chosenApps.filter((a) => a.activeRun);
-  const runningSelected = deployable.filter((a) => serviceState(a.version) !== "down");
+  const deploying = chosenApps.filter((a) => a.activeRun && !a.selfDeploy);
+  const runningSelected = deployable.filter((a) => serviceState(a.version) !== "down" && !a.selfDeploy);
 
   const stopSelectedServices = () => {
     const chosen = runningSelected;

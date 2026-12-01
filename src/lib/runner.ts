@@ -92,6 +92,41 @@ export class Runner {
     });
   }
 
+  // Runs the script as its own systemd unit so it survives this process restarting; its result is read back later.
+  startDetached(runId: string, script: string, args: string[], resultFile: string): Promise<void> {
+    const run = this.store.getRun(runId);
+    if (!run) throw new Error(`Unknown run: ${runId}`);
+    this.store.updateRun(runId, { status: "running", startedAt: Date.now() });
+
+    return new Promise<void>((resolve) => {
+      const fail = () => {
+        this.store.updateRun(runId, { status: "failed", finishedAt: Date.now() });
+        resolve();
+      };
+      const child = spawn(
+        "sudo",
+        [
+          "-n",
+          "systemd-run",
+          "--quiet",
+          "--collect",
+          `--unit=shipyard-deploy-${runId}`,
+          `--property=StandardOutput=append:${run.logPath}`,
+          `--property=StandardError=append:${run.logPath}`,
+          script,
+          ...args,
+          "--result",
+          resultFile,
+          "--log",
+          run.logPath,
+        ],
+        { env: scriptEnv() as NodeJS.ProcessEnv, stdio: "ignore" },
+      );
+      child.on("error", fail);
+      child.on("close", (code) => (code === 0 ? resolve() : fail()));
+    });
+  }
+
   cancel(runId: string): boolean {
     const entry = this.active.get(runId);
     if (!entry) return false;

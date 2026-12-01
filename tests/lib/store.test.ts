@@ -58,4 +58,14 @@ describe("Store", () => {
     expect(store.getRun(b.id)?.status).toBe("failed");
     expect(store.getRun(c.id)?.status).toBe("success");
   });
+
+  it("keeps runs of the listed apps when failing orphans", () => {
+    const batchId = store.createBatch("parallel");
+    const keep = store.createRun({ appId: "shipyard", batchId, logDir: "/l" });
+    const other = store.createRun({ appId: "a", batchId, logDir: "/l" });
+    expect(store.failOrphans(["shipyard"])).toBe(1);
+    expect(store.getRun(keep.id)?.status).toBe("queued");
+    expect(store.getRun(other.id)?.status).toBe("failed");
+    expect(store.listActiveRuns().map((r) => r.id)).toEqual([keep.id]);
+  });
 });

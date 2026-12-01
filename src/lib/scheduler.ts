@@ -3,6 +3,7 @@ import type { AppConfig } from "./config";
 import type { Notifier } from "./notify";
 import type { Runner } from "./runner";
 import type { BatchMode } from "./schema";
+import { selfDeployResultPath, settleSelfDeploy } from "./self-deploy";
 import type { Run, Store } from "./store";
 
 export class ValidationError extends Error {}
@@ -29,6 +30,10 @@ export class Scheduler {
       if (!found) throw new ValidationError(`Unknown app: ${id}`);
       return found;
     });
+    if (configs.some((a) => a.selfDeploy)) {
+      if (action === "stop") throw new ValidationError("Shipyard cannot be stopped from its own UI");
+      if (configs.length > 1) throw new ValidationError("Deploy Shipyard on its own: it restarts itself");
+    }
     for (const a of configs) {
       if (this.store.activeRunForApp(a.id)) {
         throw new ConflictError(`${a.name} already has a run in progress`);
@@ -44,6 +49,14 @@ export class Scheduler {
       mode === "parallel" ? this.runParallel(configs, runs, args) : this.runSequence(batchId, configs, runs, args);
     const done = execution.catch((err) => console.error("Batch failed", err));
     return { batchId, runIds: runs.map((r) => r.id), done };
+  }
+
+  // Settles self-deploy runs from the result file their detached deploy job wrote.
+  reconcile(): void {
+    for (const run of this.store.listActiveRuns()) {
+      const app = this.apps.find((a) => a.id === run.appId);
+      if (app?.selfDeploy) settleSelfDeploy(this.store, run, this.logDir);
+    }
   }
 
   cancelRun(runId: string): "cancelled" | "not_found" | "not_active" {
@@ -89,8 +102,15 @@ export class Scheduler {
   }
 
   private async runOne(runId: string, script: string, args: string[]): Promise<boolean> {
-    if (this.store.getRun(runId)?.status !== "queued") return false;
+    const run = this.store.getRun(runId);
+    if (run?.status !== "queued") return false;
+    const selfDeploy = this.apps.find((a) => a.id === run.appId)?.selfDeploy;
     try {
+      if (selfDeploy) {
+        await this.runner.startDetached(runId, script, args, selfDeployResultPath(this.logDir, runId));
+        this.notifyIfFailed(runId, args);
+        return true;
+      }
       await this.runner.start(runId, script, args);
     } catch (err) {
       console.error("Run failed to start", err);

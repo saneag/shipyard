@@ -8,12 +8,14 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await guardRequest(req);
   if (denied) return denied;
-  const { apps, store } = getServices();
+  const { apps, store, scheduler } = getServices();
+  scheduler.reconcile();
   const result = await Promise.all(
     apps.map(async (app) => ({
       id: app.id,
       name: app.name,
       url: app.url ?? null,
+      selfDeploy: app.selfDeploy ?? false,
       version: await fetchVersion(app.versionUrl),
       activeRun: toPublicRun(store.activeRunForApp(app.id)),
       lastRun: toPublicRun(store.lastRunForApp(app.id)),

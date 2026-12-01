@@ -4,3 +4,9 @@ apps:
     script: ~/bin/deploy-blog.sh
     versionUrl: https://blog.example.com/version
     url: https://blog.example.com
+  - id: shipyard
+    name: Shipyard
+    script: ~/bin/shipyard
+    versionUrl: http://127.0.0.1:5010/api/version
+    url: https://shipyard.example.com
+    selfDeploy: true

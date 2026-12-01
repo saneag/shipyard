@@ -20,8 +20,9 @@ export function getServices(): Services {
     process.env.SHIPYARD_BIN_DIR ?? "~/bin",
   );
   const store = new Store(openDb(path.join(dataDir, "shipyard.db")));
-  store.failOrphans();
+  store.failOrphans(apps.filter((a) => a.selfDeploy).map((a) => a.id));
   const runner = new Runner(store);
   const scheduler = new Scheduler(store, runner, apps, path.join(dataDir, "logs"), createNotifier());
+  scheduler.reconcile();
   return (g.__shipyardServices = { store, runner, scheduler, apps });
 }

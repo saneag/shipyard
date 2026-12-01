@@ -4,7 +4,7 @@ import { isAllowedGithubUser } from "@/lib/allowlist";
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
-  if (pathname === "/api/auth" || pathname.startsWith("/api/auth/") || pathname === "/login") return;
+  if (pathname === "/api/auth" || pathname.startsWith("/api/auth/") || pathname === "/login" || pathname === "/api/version") return;
   if (isAllowedGithubUser(req.auth?.user as { id?: string; login?: string } | undefined)) return;
   if (pathname.startsWith("/api/")) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -24,6 +24,7 @@ export type AppInfo = {
   id: string;
   name: string;
   url: string | null;
+  selfDeploy: boolean;
   version: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
   activeRun: RunInfo | null;
   lastRun: RunInfo | null;
@@ -78,10 +79,12 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
             </Button>
           )}
           {app.activeRun ? (
-            <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
+            !app.selfDeploy && (
+              <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
+            )
           ) : (
             <>
-              {service !== "down" && (
+              {service !== "down" && !app.selfDeploy && (
                 <Button variant="destructive" onClick={onStopService}>Stop service</Button>
               )}
               <Button onClick={onDeploy}>Deploy</Button>

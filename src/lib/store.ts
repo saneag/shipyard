@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { batches, runs, type BatchMode, type Run } from "./schema";
 
@@ -86,11 +86,17 @@ export class Store {
     return this.listRuns({ appId, limit: 1 })[0];
   }
 
-  failOrphans(): number {
+  listActiveRuns(): Run[] {
+    return this.db.select().from(runs).where(inArray(runs.status, ["queued", "running"])).all();
+  }
+
+  // Apps listed in keepAppIds (self-deploys) keep running across a restart and are settled separately.
+  failOrphans(keepAppIds: string[] = []): number {
+    const active = inArray(runs.status, ["queued", "running"]);
     return this.db
       .update(runs)
       .set({ status: "failed", finishedAt: Date.now() })
-      .where(inArray(runs.status, ["queued", "running"]))
+      .where(keepAppIds.length ? and(active, notInArray(runs.appId, keepAppIds)) : active)
       .run().changes;
   }
 }

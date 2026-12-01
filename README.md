@@ -63,13 +63,15 @@ npm run test:e2e
 The server runs Shipyard as a systemd service on `127.0.0.1:5010`. Clone the repo to `~/shipyard`, create `.env` and `apps.yaml` there (both are gitignored), and install the launcher:
 
 ```bash
-printf '#!/usr/bin/env bash\nexec bash "$HOME/shipyard/scripts/start-shipyard.sh" "$@"\n' > ~/bin/start-shipyard
-chmod +x ~/bin/start-shipyard
-start-shipyard            # also: restart | status | logs | stop
+printf '#!/usr/bin/env bash\nexec python3 /home/alex/shipyard/scripts/deploy-shipyard.py "$@"\n' > ~/bin/shipyard
+chmod +x ~/bin/shipyard
+shipyard            # deploy; also: restart | status | logs | stop
 ```
 
-The script resets the checkout to `origin/main`, builds with the owner's Node (nvm is supported), writes `/etc/systemd/system/shipyard.service` and waits for a healthy `/login`.
+A deploy builds the new version in `~/shipyard/releases/<commit>-<time>` while the current one keeps running, starts it on port 5011 as a smoke test, then switches the `~/shipyard/current` link and restarts the service. If the new version does not answer after the switch, the previous release is restored. Only the three newest releases are kept. `.env`, `apps.yaml` and `data/` are shared by all releases through symlinks. A failed deploy sends an email (when `SHIPYARD_SMTP_*` is set) and writes a result file that Shipyard shows as the run status.
 
-## Limitations
+### Redeploying from the website
 
-Shipyard must not deploy itself in v1. Restarting its own service would kill the running script.
+Add Shipyard to `apps.yaml` with `selfDeploy: true`, script `~/bin/shipyard` and `versionUrl: http://127.0.0.1:5010/api/version`. Its Deploy button starts the launcher as a separate systemd unit (`shipyard-deploy-<run>`), so the restart does not kill it. Shipyard has no Stop buttons, and it cannot be deployed in the same batch as other apps. The checkout in `~/shipyard` is moved to `origin/main` after a successful deploy, so a changed deploy script is used from the next deploy on.
+
+Run `python3 -m unittest tests/deploy_shipyard_test.py` for the launcher tests.

@@ -39,6 +39,16 @@ type Props = {
   onStopDeployment: (runId: string) => void;
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+function formatValue(v: unknown): string {
+  if (typeof v !== "string" || !ISO_DATE.test(v)) return String(v);
+  const d = new Date(v);
+  const month = d.toLocaleString("en-US", { month: "short" }).toLowerCase();
+  const time = d.toLocaleTimeString("en-US");
+  return `${d.getDate()}-${month}-${d.getFullYear()}, ${time}`;
+}
+
 export function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
   if (version.ok) return "up";
   return /^HTTP |^Unexpected/.test(version.error) ? "error" : "down";
@@ -114,7 +124,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
         {app.version.ok
           ? Object.entries(app.version.data)
               .filter(([, v]) => typeof v !== "object")
-              .map(([k, v]) => <span key={k}>{k}: {String(v)}</span>)
+              .map(([k, v]) => <span key={k}>{k}: {formatValue(v)}</span>)
           : <span>/version unavailable: {app.version.error}</span>}
       </div>
       {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (

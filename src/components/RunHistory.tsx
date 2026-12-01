@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Run = {
   id: string;
@@ -31,23 +32,29 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
 
   return (
     <section>
-      <h2>History</h2>
-      <table>
-        <thead>
-          <tr><th>App</th><th>Status</th><th>Started</th><th>Duration</th><th>Exit</th></tr>
-        </thead>
-        <tbody>
+      <h2 className="mb-2 text-lg font-semibold">History</h2>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>App</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Started</TableHead>
+            <TableHead>Duration</TableHead>
+            <TableHead>Exit</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {runs.map((r) => (
-            <tr key={r.id}>
-              <td>{names[r.appId] ?? r.appId}</td>
-              <td>{r.status}</td>
-              <td>{fmt(r.startedAt)}</td>
-              <td>{duration(r)}</td>
-              <td>{r.exitCode ?? "-"}</td>
-            </tr>
+            <TableRow key={r.id}>
+              <TableCell>{names[r.appId] ?? r.appId}</TableCell>
+              <TableCell>{r.status}</TableCell>
+              <TableCell>{fmt(r.startedAt)}</TableCell>
+              <TableCell>{duration(r)}</TableCell>
+              <TableCell>{r.exitCode ?? "-"}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </section>
   );
 }

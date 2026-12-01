@@ -28,7 +28,7 @@ test("deploys one app and shows its log", async ({ page }) => {
   await card.getByRole("button", { name: "Deploy" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: success", { timeout: 15_000 });
   await card.getByRole("button", { name: "Logs" }).click();
-  await expect(card.locator("pre.log")).toContainText("fast-a done");
+  await expect(card.locator("pre")).toContainText("fast-a done");
 });
 
 test("runs selected apps in sequence", async ({ page }) => {
@@ -36,7 +36,8 @@ test("runs selected apps in sequence", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Select Fast A").check();
   await page.getByLabel("Select Fast B").check();
-  await page.getByLabel("Run mode").selectOption("sequence");
+  await page.getByLabel("Run mode").click();
+  await page.getByRole("option", { name: "Sequence" }).click();
   await page.getByRole("button", { name: "Run selected" }).click();
   await expect(page.getByTestId("app-fast-a").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });
   await expect(page.getByTestId("app-fast-b").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });

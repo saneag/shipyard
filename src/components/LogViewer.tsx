@@ -20,7 +20,10 @@ export function LogViewer({ runId }: { runId: string }) {
   }, [text]);
 
   return (
-    <pre className="log" ref={ref}>
+    <pre
+      className="mt-2.5 max-h-80 overflow-auto rounded-md border bg-black/60 p-2.5 text-xs whitespace-pre-wrap"
+      ref={ref}
+    >
       {text || "Waiting for output..."}
     </pre>
   );

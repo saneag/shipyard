@@ -1,18 +1,19 @@
 import { signIn } from "@/auth";
+import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   return (
-    <main className="login">
+    <main className="grid min-h-screen place-content-center justify-items-center gap-4">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="" width={96} height={96} />
-      <h1>Shipyard</h1>
+      <h1 className="text-2xl font-semibold">Shipyard</h1>
       <form
         action={async () => {
           "use server";
           await signIn("github", { redirectTo: "/" });
         }}
       >
-        <button type="submit">Sign in with GitHub</button>
+        <Button type="submit">Sign in with GitHub</Button>
       </form>
     </main>
   );

@@ -1,6 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppCard, type AppInfo } from "./AppCard";
 import { RunHistory } from "./RunHistory";
 
@@ -20,6 +33,7 @@ export function Dashboard() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<"parallel" | "sequence">("sequence");
   const [error, setError] = useState<string | null>(null);
+  const [pendingStop, setPendingStop] = useState<{ ids: string[]; label: string } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -59,8 +73,12 @@ export function Dashboard() {
       return err;
     });
 
-  const stopService = (ids: string[], label: string) => {
-    if (!window.confirm(`Stop ${label}? This takes the service down.`)) return;
+  const stopService = (ids: string[], label: string) => setPendingStop({ ids, label });
+
+  const confirmStop = () => {
+    if (!pendingStop) return;
+    const { ids } = pendingStop;
+    setPendingStop(null);
     act(async () => {
       const err = await post("/api/batches", { appIds: ids, mode: "parallel", action: "stop" });
       if (!err) setSelected(new Set());
@@ -83,36 +101,34 @@ export function Dashboard() {
   const selectable = apps.filter((a) => !a.activeRun);
   const selectedCount = selectable.filter((a) => selected.has(a.id)).length;
   const allSelected = selectable.length > 0 && selectedCount === selectable.length;
-  const selectAllRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate = selectedCount > 0 && !allSelected;
-    }
-  }, [selectedCount, allSelected]);
+  const selectAllState = allSelected ? true : selectedCount > 0 ? "indeterminate" : false;
 
   const anyActive = apps.some((a) => a.activeRun);
   const names = Object.fromEntries(apps.map((a) => [a.id, a.name]));
 
   return (
     <>
-      <div className="toolbar">
-        <input
-          ref={selectAllRef}
-          type="checkbox"
+      <div className="my-4 flex flex-wrap items-center gap-3">
+        <Checkbox
           aria-label="Select all"
-          checked={allSelected}
+          checked={selectAllState}
           disabled={selectable.length === 0}
-          onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))}
+          onCheckedChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))}
         />
-        <select aria-label="Run mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-          <option value="sequence">Sequence</option>
-          <option value="parallel">Parallel</option>
-        </select>
-        <button className="primary" disabled={selected.size === 0} onClick={runSelected}>Run selected</button>
-        <button className="danger" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</button>
-        <button className="danger" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</button>
+        <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
+          <SelectTrigger aria-label="Run mode" className="w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="sequence">Sequence</SelectItem>
+            <SelectItem value="parallel">Parallel</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button disabled={selected.size === 0} onClick={runSelected}>Run selected</Button>
+        <Button variant="destructive" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</Button>
+        <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
-      {error && <div className="error">{error}</div>}
+      {error && <div className="my-2 text-sm text-red-400">{error}</div>}
       {apps.map((app) => (
         <AppCard
           key={app.id}
@@ -132,6 +148,18 @@ export function Dashboard() {
         />
       ))}
       <RunHistory names={names} />
+      <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Stop {pendingStop?.label}?</AlertDialogTitle>
+            <AlertDialogDescription>This takes the service down.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmStop}>Stop service</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

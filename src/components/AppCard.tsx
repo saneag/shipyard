@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { LogViewer } from "./LogViewer";
+
+const DEPLOY_COLORS: Record<string, string> = {
+  running: "bg-amber-700",
+  success: "bg-green-800",
+  failed: "bg-red-800",
+  cancelled: "bg-zinc-600",
+};
+const SERVICE_COLORS = { up: "bg-green-800", error: "bg-amber-700", down: "bg-red-800" };
 
 export type RunInfo = { id: string; batchId: string; status: string; startedAt: number | null };
 export type AppInfo = {
@@ -33,37 +45,36 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
   const service = serviceState(app.version);
 
   return (
-    <div className="card" data-testid={`app-${app.id}`}>
-      <div className="card-head">
-        <label className="title">
-          <input
-            type="checkbox"
+    <Card className="mb-3 gap-0 px-4 py-3" data-testid={`app-${app.id}`}>
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex items-center gap-2.5 font-semibold">
+          <Checkbox
             aria-label={`Select ${app.name}`}
             checked={selected}
             disabled={!!app.activeRun}
-            onChange={(e) => onSelect(e.target.checked)}
+            onCheckedChange={(v) => onSelect(v === true)}
           />
           {app.name}
-          <span className={`badge ${status}`} data-testid="status" title="Deployment status">
+          <Badge className={`text-white ${DEPLOY_COLORS[status] ?? "bg-secondary"}`} data-testid="status" title="Deployment status">
             Deployment: {status}
-          </span>
-          <span className={`badge service-${service}`} data-testid="service-status" title="Service status">
+          </Badge>
+          <Badge className={`text-white ${SERVICE_COLORS[service]}`} data-testid="service-status" title="Service status">
             Service: {service}
-          </span>
+          </Badge>
         </label>
-        <div className="actions">
-          <button onClick={() => setShowLogs((v) => !v)} disabled={!current}>Logs</button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>Logs</Button>
           {app.activeRun ? (
-            <button className="danger" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</button>
+            <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
           ) : (
             <>
-              <button className="danger" onClick={onStopService}>Stop service</button>
-              <button className="primary" onClick={onDeploy}>Deploy</button>
+              <Button variant="destructive" onClick={onStopService}>Stop service</Button>
+              <Button onClick={onDeploy}>Deploy</Button>
             </>
           )}
         </div>
       </div>
-      <div className="version">
+      <div className="mt-2 flex flex-wrap gap-3.5 text-sm text-muted-foreground">
         {app.version.ok
           ? Object.entries(app.version.data)
               .filter(([, v]) => typeof v !== "object")
@@ -71,9 +82,9 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           : <span>/version unavailable: {app.version.error}</span>}
       </div>
       {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (
-        <div className="warn">Cancelled, state unknown. Check the version above.</div>
+        <div className="mt-1.5 text-sm text-amber-400">Cancelled, state unknown. Check the version above.</div>
       )}
       {showLogs && current && <LogViewer key={current.id} runId={current.id} />}
-    </div>
+    </Card>
   );
 }

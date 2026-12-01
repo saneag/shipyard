@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AppCard, type AppInfo } from "./AppCard";
+import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
 async function post(url: string, body?: unknown): Promise<string | null> {
   const res = await fetch(url, {
@@ -86,8 +86,10 @@ export function Dashboard() {
     });
   };
 
+  const runningSelected = apps.filter((a) => selected.has(a.id) && serviceState(a.version) !== "down");
+
   const stopSelectedServices = () => {
-    const chosen = apps.filter((a) => selected.has(a.id));
+    const chosen = runningSelected;
     stopService(chosen.map((a) => a.id), chosen.length === 1 ? chosen[0].name : `${chosen.length} services`);
   };
 
@@ -124,7 +126,9 @@ export function Dashboard() {
           </SelectContent>
         </Select>
         {selected.size > 0 && <Button onClick={runSelected}>Deploy selected</Button>}
-        <Button variant="destructive" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</Button>
+        {runningSelected.length > 0 && (
+          <Button variant="destructive" onClick={stopSelectedServices}>Stop service</Button>
+        )}
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}

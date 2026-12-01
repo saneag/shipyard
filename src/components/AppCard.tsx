@@ -38,7 +38,7 @@ type Props = {
   onStopDeployment: (runId: string) => void;
 };
 
-function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
+export function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
   if (version.ok) return "up";
   return /^HTTP |^Unexpected/.test(version.error) ? "error" : "down";
 }

@@ -167,6 +167,8 @@ def write_unit(node):
         f'[Service]\nUser={owner_name()}\nWorkingDirectory={ROOT / "current"}\n'
         f'Environment=PATH={node_dir}:/usr/local/bin:/usr/bin:/bin\n'
         f'ExecStart={node} node_modules/next/dist/bin/next start -p {PORT} -H 127.0.0.1\n'
+        # Open log streams keep Next from exiting on SIGTERM; do not wait the default 90 seconds.
+        'TimeoutStopSec=10\n'
         'Restart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n')
     run(['systemctl', 'daemon-reload'])
 
@@ -290,6 +292,7 @@ def main(argv=None):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         print('Shipyard deployment is already running.', file=sys.stderr)
+        write_result(args.result, False, 1)
         return 1
     try:
         deploy()

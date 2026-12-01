@@ -112,6 +112,26 @@ class MainTests(unittest.TestCase):
         mail.assert_not_called()
 
 
+class LockTests(unittest.TestCase):
+    def test_a_refused_second_deploy_still_writes_a_failed_result(self):
+        result = Path(tempfile.mkdtemp()) / 'run.result'
+        with patch.object(d.os, 'geteuid', return_value=0), \
+                patch.object(d.fcntl, 'flock', side_effect=BlockingIOError), \
+                patch('builtins.open', side_effect=lambda *a, **k: tempfile.TemporaryFile()), \
+                patch.object(d, 'deploy') as deploy:
+            code = d.main(['start', '--result', str(result)])
+        self.assertEqual(code, 1)
+        deploy.assert_not_called()
+        self.assertEqual(json.loads(result.read_text())['status'], 'failed')
+
+    def test_the_unit_does_not_wait_the_default_90_seconds_to_stop(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(d, 'UNIT_FILE', Path(tmp) / 'shipyard.service'), \
+                patch.object(d, 'owner_name', return_value='alex'), patch.object(d, 'ROOT', Path(tmp)), \
+                patch.object(d, 'run'):
+            d.write_unit('/node/bin/node')
+            self.assertIn('TimeoutStopSec=10', (Path(tmp) / 'shipyard.service').read_text())
+
+
 class MailTests(unittest.TestCase):
     def test_no_mail_without_smtp_settings(self):
         self.assertFalse(d.send_failure_mail('x', None, env={}))

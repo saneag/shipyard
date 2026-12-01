@@ -40,9 +40,13 @@ describe("settleSelfDeploy", () => {
     expect(store.getRun(run.id)?.status).toBe("running");
   });
 
-  it("fails a run whose job disappeared without writing a result", () => {
+  it("fails a run only after its job stayed missing for a while", () => {
     const run = activeRun(1_000);
-    expect(settleSelfDeploy(store, run, dir, () => false, 60_000)).toBe(true);
+    const seen = new Map<string, number>();
+    expect(settleSelfDeploy(store, run, dir, () => false, 60_000, seen)).toBe(false);
+    expect(settleSelfDeploy(store, run, dir, () => true, 65_000, seen)).toBe(false);
+    expect(settleSelfDeploy(store, run, dir, () => false, 70_000, seen)).toBe(false);
+    expect(settleSelfDeploy(store, run, dir, () => false, 83_000, seen)).toBe(true);
     expect(store.getRun(run.id)?.status).toBe("failed");
   });
 

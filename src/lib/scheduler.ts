@@ -3,7 +3,7 @@ import type { AppConfig } from "./config";
 import type { Notifier } from "./notify";
 import type { Runner } from "./runner";
 import type { BatchMode } from "./schema";
-import { selfDeployResultPath, settleSelfDeploy } from "./self-deploy";
+import { applyResultFile, selfDeployResultPath, settleSelfDeploy } from "./self-deploy";
 import type { Run, Store } from "./store";
 
 export class ValidationError extends Error {}
@@ -12,6 +12,8 @@ export type BatchAction = "deploy" | "stop";
 export class ConflictError extends Error {}
 
 export class Scheduler {
+  private inactiveSince = new Map<string, number>();
+
   constructor(
     private store: Store,
     private runner: Runner,
@@ -55,7 +57,12 @@ export class Scheduler {
   reconcile(): void {
     for (const run of this.store.listActiveRuns()) {
       const app = this.apps.find((a) => a.id === run.appId);
-      if (app?.selfDeploy) settleSelfDeploy(this.store, run, this.logDir);
+      if (app?.selfDeploy) settleSelfDeploy(this.store, run, this.logDir, undefined, Date.now(), this.inactiveSince);
+    }
+    // A run wrongly marked failed without an exit code is corrected once its real result shows up.
+    for (const app of this.apps.filter((a) => a.selfDeploy)) {
+      const last = this.store.lastRunForApp(app.id);
+      if (last?.status === "failed" && last.exitCode === null) applyResultFile(this.store, last, this.logDir);
     }
   }
 

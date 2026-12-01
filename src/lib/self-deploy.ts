@@ -17,14 +17,11 @@ function systemdUnitActive(unit: string): boolean {
   }
 }
 
-// A self-deploy outlives this process, so its outcome is read back from the result file the deploy job writes.
-export function settleSelfDeploy(
-  store: Store,
-  run: Run,
-  logDir: string,
-  isUnitActive: (unit: string) => boolean = systemdUnitActive,
-  now: number = Date.now(),
-): boolean {
+// Reading the unit state can fail briefly (for example during a systemd reload), so a missing job only
+// counts as a failure after it has stayed missing for a while.
+const INACTIVE_MS = 12_000;
+
+export function applyResultFile(store: Store, run: Run, logDir: string, now: number = Date.now()): boolean {
   try {
     const result = JSON.parse(fs.readFileSync(selfDeployResultPath(logDir, run.id), "utf8"));
     const ok = result.status === "success";
@@ -35,12 +32,28 @@ export function settleSelfDeploy(
     });
     return true;
   } catch {
-    // no result yet
+    return false;
   }
-  const started = run.startedAt ?? run.createdAt;
-  if (now - started > GRACE_MS && !isUnitActive(selfDeployUnit(run.id))) {
-    store.updateRun(run.id, { status: "failed", finishedAt: now });
-    return true;
+}
+
+// A self-deploy outlives this process, so its outcome is read back from the result file the deploy job writes.
+export function settleSelfDeploy(
+  store: Store,
+  run: Run,
+  logDir: string,
+  isUnitActive: (unit: string) => boolean = systemdUnitActive,
+  now: number = Date.now(),
+  inactiveSince: Map<string, number> = new Map(),
+): boolean {
+  if (applyResultFile(store, run, logDir, now)) return true;
+  if (isUnitActive(selfDeployUnit(run.id))) {
+    inactiveSince.delete(run.id);
+    return false;
   }
-  return false;
+  if (now - (run.startedAt ?? run.createdAt) <= GRACE_MS) return false;
+  const since = inactiveSince.get(run.id) ?? now;
+  inactiveSince.set(run.id, since);
+  if (now - since < INACTIVE_MS) return false;
+  store.updateRun(run.id, { status: "failed", finishedAt: now });
+  return true;
 }

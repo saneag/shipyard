@@ -88,6 +88,19 @@ describe("Scheduler", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("corrects a self-deploy run wrongly marked failed once its result is written", async () => {
+    const shipyard = { ...app("shipyard", "true"), selfDeploy: true };
+    store = new Store(openDb(":memory:"));
+    const runner = { start: vi.fn(), startDetached: vi.fn().mockResolvedValue(undefined), isActive: () => false };
+    scheduler = new Scheduler(store, runner as unknown as Runner, [shipyard], path.join(dir, "logs"));
+    const { runIds, done } = scheduler.startBatch(["shipyard"], "parallel");
+    await done;
+    store.updateRun(runIds[0], { status: "failed", finishedAt: Date.now() });
+    fs.writeFileSync(path.join(dir, "logs", `${runIds[0]}.result`), JSON.stringify({ status: "success", exitCode: 0 }));
+    scheduler.reconcile();
+    expect(store.getRun(runIds[0])).toMatchObject({ status: "success", exitCode: 0 });
+  });
+
   it("runs a parallel batch", async () => {
     setup((o) => [app("a", `echo a >> ${o}`), app("b", `echo b >> ${o}`)]);
     const { batchId, done } = scheduler.startBatch(["a", "b"], "parallel");

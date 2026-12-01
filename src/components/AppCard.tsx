@@ -69,13 +69,13 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           </Badge>
         </label>
         <div className="flex items-center gap-2">
-          {app.activeRun && (
+          {(app.activeRun || logsRunId) && (
             <Button
               variant="outline"
-              onClick={() => setLogsRunId((id) => (id === app.activeRun!.id ? null : app.activeRun!.id))}
+              onClick={() => setLogsRunId((id) => (!app.activeRun || id === app.activeRun.id ? null : app.activeRun.id))}
             >
               <ConsoleIcon className="text-green-400" />
-              Logs
+              {!app.activeRun ? "Close logs" : "Logs"}
             </Button>
           )}
           {app.activeRun ? (
@@ -120,9 +120,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
       {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (
         <div className="mt-1.5 text-sm text-amber-400">Cancelled, state unknown. Check the version above.</div>
       )}
-      {app.activeRun && logsRunId === app.activeRun.id && (
-        <LogViewer key={app.activeRun.id} runId={app.activeRun.id} />
-      )}
+      {logsRunId && <LogViewer key={logsRunId} runId={logsRunId} />}
       <Dialog open={showHistory} onOpenChange={setShowHistory}>
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
           <DialogHeader>

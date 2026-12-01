@@ -26,26 +26,48 @@ export class Runner {
 
     return new Promise<void>((resolve) => {
       let finished = false;
+      const settle = (status: RunStatus, exitCode: number | null) => {
+        this.store.updateRun(runId, { status, exitCode, finishedAt: Date.now() });
+        resolve();
+      };
+      const release = () => {
+        const entry = this.active.get(runId);
+        if (!entry) return;
+        clearTimeout(entry.killTimer);
+        this.active.delete(runId);
+        return entry;
+      };
       const finish = (status: RunStatus, exitCode: number | null, note?: string) => {
         if (finished) return;
         finished = true;
+        release();
         if (note) log.write(`${note}\n`);
-        log.end(() => {
-          this.store.updateRun(runId, { status, exitCode, finishedAt: Date.now() });
-          this.active.delete(runId);
-          resolve();
-        });
+        log.end(() => settle(status, exitCode));
       };
 
-      const child = spawn(script, [], { detached: true, stdio: ["ignore", "pipe", "pipe"] });
+      // A broken log stream may never fire the end callback, so settle directly.
+      log.on("error", () => {
+        if (finished) return;
+        finished = true;
+        const entry = release();
+        if (entry) this.signalGroup(entry, "SIGKILL");
+        settle("failed", null);
+      });
+
+      let child: ChildProcess;
+      try {
+        child = spawn(script, [], { detached: true, stdio: ["ignore", "pipe", "pipe"] });
+      } catch (err) {
+        finish("failed", null, `Failed to start: ${(err as Error).message}`);
+        return;
+      }
       const entry: Active = { child, cancelled: false };
       this.active.set(runId, entry);
 
-      child.stdout.pipe(log, { end: false });
-      child.stderr.pipe(log, { end: false });
+      child.stdout!.pipe(log, { end: false });
+      child.stderr!.pipe(log, { end: false });
       child.on("error", (err) => finish("failed", null, `Failed to start: ${err.message}`));
       child.on("close", (code) => {
-        clearTimeout(entry.killTimer);
         if (entry.cancelled) finish("cancelled", code, "--- cancelled by user ---");
         else finish(code === 0 ? "success" : "failed", code);
       });

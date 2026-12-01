@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isAllowedGithubUser } from "@/lib/allowlist";
 
@@ -8,7 +9,7 @@ export default auth((req) => {
   if (pathname.startsWith("/api/")) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return new Response(null, { status: 307, headers: { Location: "/login" } });
+  return NextResponse.redirect(new URL("/login", req.nextUrl));
 });
 
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shipyard
 
-## Getting Started
+Shipyard is a small web dashboard for running deploy scripts from `~/bin`. Each app in `apps.yaml` gets a card with a Deploy button, live logs, its deployed version and a run history. You can run several apps in parallel or in sequence, and stop a running deploy. Access is limited to one GitHub account.
 
-First, run the development server:
+## Requirements
+
+- Node 20+
+- Ubuntu with systemd and nginx
+
+## Setup
+
+1. Create a GitHub OAuth app. Set the callback URL to `https://<your-domain>/api/auth/callback/github`.
+2. Find your numeric GitHub ID:
+
+   ```bash
+   gh api user --jq .id
+   ```
+
+3. Copy the example files and fill them in:
+
+   ```bash
+   cp .env.example .env
+   cp apps.example.yaml apps.yaml
+   ```
+
+   Set `SHIPYARD_ALLOWED_GITHUB_ID` to your numeric ID, plus the OAuth client ID and secret. Generate `AUTH_SECRET` with `openssl rand -base64 32`.
+
+4. Install and build:
+
+   ```bash
+   npm ci && npm run build
+   ```
+
+5. Install the systemd user unit, so scripts run as your user:
+
+   ```bash
+   mkdir -p ~/.config/systemd/user && cp deploy/shipyard.service ~/.config/systemd/user/ && systemctl --user enable --now shipyard && loginctl enable-linger $USER
+   ```
+
+   The unit expects the repository in `~/shipyard`.
+
+6. Put nginx in front. Adapt `deploy/nginx.conf` (server name, certificates) and enable it. It rate-limits `/api/auth/` and sets `X-Forwarded-Host`, which the app uses for its Origin check.
+
+## Tests
+
+Run unit and API tests one file at a time:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx vitest run tests/lib/<file>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run the end-to-end suite (builds the app and starts it on port 3100):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Limitations
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Shipyard must not deploy itself in v1. Restarting its own service would kill the running script.

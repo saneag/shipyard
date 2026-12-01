@@ -1,0 +1,55 @@
+import fs from "node:fs";
+import { encode } from "next-auth/jwt";
+import { expect, test } from "@playwright/test";
+
+const secret = "e2e-secret-e2e-secret-e2e-secret-1234";
+const cookieName = "authjs.session-token";
+
+test.beforeEach(async ({ context }) => {
+  const token = await encode({
+    token: { name: "E2E", sub: "1", githubId: "1", login: "e2e-user" },
+    secret,
+    salt: cookieName,
+  });
+  await context.addCookies([{ name: cookieName, value: token, url: "http://localhost:3100" }]);
+});
+
+test("redirects to login without a session", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("http://localhost:3100/");
+  await expect(page).toHaveURL(/\/login/);
+  await context.close();
+});
+
+test("deploys one app and shows its log", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("app-fast-a");
+  await card.getByRole("button", { name: "Deploy" }).click();
+  await expect(card.getByTestId("status")).toHaveText("success", { timeout: 15_000 });
+  await card.getByRole("button", { name: "Logs" }).click();
+  await expect(card.locator("pre.log")).toContainText("fast-a done");
+});
+
+test("runs selected apps in sequence", async ({ page }) => {
+  fs.rmSync("tests/e2e/fixtures/out.txt", { force: true });
+  await page.goto("/");
+  await page.getByLabel("Select Fast A").check();
+  await page.getByLabel("Select Fast B").check();
+  await page.getByLabel("Run mode").selectOption("sequence");
+  await page.getByRole("button", { name: "Run selected" }).click();
+  await expect(page.getByTestId("app-fast-a").getByTestId("status")).toHaveText("success", { timeout: 20_000 });
+  await expect(page.getByTestId("app-fast-b").getByTestId("status")).toHaveText("success", { timeout: 20_000 });
+  const lines = fs.readFileSync("tests/e2e/fixtures/out.txt", "utf8").trim().split("\n");
+  expect(lines).toEqual(["fast-a start", "fast-a end", "fast-b start", "fast-b end"]);
+});
+
+test("stops a running deploy", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("app-slow");
+  await card.getByRole("button", { name: "Deploy" }).click();
+  await expect(card.getByTestId("status")).toHaveText("running", { timeout: 10_000 });
+  await card.getByRole("button", { name: "Stop" }).click();
+  await expect(card.getByTestId("status")).toHaveText("cancelled", { timeout: 15_000 });
+  await expect(card.getByText("Cancelled, state unknown")).toBeVisible();
+});

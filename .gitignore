@@ -42,6 +42,13 @@ yarn-error.log*
 next-env.d.ts
 
 data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.key
+.superpowers/
+.claude/
 .e2e-data/
 tests/e2e/fixtures/out.txt
 .env

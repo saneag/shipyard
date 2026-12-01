@@ -58,6 +58,18 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+## Deploying on the home server
+
+The server runs Shipyard as a systemd service on `127.0.0.1:5010`. Clone the repo to `~/shipyard`, create `.env` and `apps.yaml` there (both are gitignored), and install the launcher:
+
+```bash
+printf '#!/usr/bin/env bash\nexec bash "$HOME/shipyard/scripts/start-shipyard.sh" "$@"\n' > ~/bin/start-shipyard
+chmod +x ~/bin/start-shipyard
+start-shipyard            # also: restart | status | logs | stop
+```
+
+The script resets the checkout to `origin/main`, builds, writes `/etc/systemd/system/shipyard.service` and waits for a healthy `/login`.
+
 ## Limitations
 
 Shipyard must not deploy itself in v1. Restarting its own service would kill the running script.

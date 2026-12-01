@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "@/lib/config";
 import { openDb } from "@/lib/db";
 import { Runner } from "@/lib/runner";
@@ -48,6 +48,15 @@ describe("Scheduler", () => {
     const { done } = scheduler.startBatch(["a"], "parallel", "stop");
     await done;
     expect(fs.readFileSync(order, "utf8").trim()).toBe("args:stop");
+  });
+
+  it("notifies only for failed runs and says which action failed", async () => {
+    setup((o) => [app("ok", `echo a >> ${o}`), app("bad", "exit 3")]);
+    const notify = vi.fn().mockResolvedValue(undefined);
+    scheduler = new Scheduler(store, new Runner(store, 300), [app("ok", "true"), app("bad", "exit 3")], path.join(dir, "logs"), notify);
+    await scheduler.startBatch(["ok", "bad"], "parallel").done;
+    await scheduler.startBatch(["bad"], "parallel", "stop").done;
+    expect(notify.mock.calls.map(([e]) => `${e.appName}:${e.action}`)).toEqual(["bad:deploy", "bad:stop"]);
   });
 
   it("runs a parallel batch", async () => {

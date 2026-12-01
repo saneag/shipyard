@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import type { AppConfig } from "./config";
+import type { Notifier } from "./notify";
 import type { Runner } from "./runner";
 import type { BatchMode } from "./schema";
 import type { Run, Store } from "./store";
@@ -15,6 +16,7 @@ export class Scheduler {
     private runner: Runner,
     private apps: AppConfig[],
     private logDir: string,
+    private notify?: Notifier,
   ) {
     fs.mkdirSync(this.logDir, { recursive: true });
   }
@@ -94,7 +96,15 @@ export class Scheduler {
       console.error("Run failed to start", err);
       this.store.updateRun(runId, { status: "failed", finishedAt: Date.now() });
     }
+    this.notifyIfFailed(runId, args);
     return true;
+  }
+
+  private notifyIfFailed(runId: string, args: string[]): void {
+    const run = this.store.getRun(runId);
+    if (!this.notify || run?.status !== "failed") return;
+    const appName = this.apps.find((a) => a.id === run.appId)?.name ?? run.appId;
+    void this.notify({ run, appName, action: args[0] === "stop" ? "stop" : "deploy" });
   }
 
   private cancelQueued(batchId: string): void {

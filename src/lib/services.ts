@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadConfig, type AppConfig } from "./config";
 import { openDb } from "./db";
+import { createNotifier } from "./notify";
 import { Runner } from "./runner";
 import { Scheduler } from "./scheduler";
 import { Store } from "./store";
@@ -21,6 +22,6 @@ export function getServices(): Services {
   const store = new Store(openDb(path.join(dataDir, "shipyard.db")));
   store.failOrphans();
   const runner = new Runner(store);
-  const scheduler = new Scheduler(store, runner, apps, path.join(dataDir, "logs"));
+  const scheduler = new Scheduler(store, runner, apps, path.join(dataDir, "logs"), createNotifier());
   return (g.__shipyardServices = { store, runner, scheduler, apps });
 }

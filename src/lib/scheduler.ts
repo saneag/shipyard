@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import type { AppConfig } from "./config";
+import type { Runner } from "./runner";
+import type { BatchMode } from "./schema";
+import type { Run, Store } from "./store";
+
+export class ValidationError extends Error {}
+export class ConflictError extends Error {}
+
+export class Scheduler {
+  constructor(
+    private store: Store,
+    private runner: Runner,
+    private apps: AppConfig[],
+    private logDir: string,
+  ) {
+    fs.mkdirSync(this.logDir, { recursive: true });
+  }
+
+  startBatch(appIds: string[], mode: BatchMode) {
+    const unique = [...new Set(appIds)];
+    if (unique.length === 0) throw new ValidationError("No apps selected");
+    const configs = unique.map((id) => {
+      const found = this.apps.find((a) => a.id === id);
+      if (!found) throw new ValidationError(`Unknown app: ${id}`);
+      return found;
+    });
+    for (const a of configs) {
+      if (this.store.activeRunForApp(a.id)) {
+        throw new ConflictError(`${a.name} already has a run in progress`);
+      }
+    }
+
+    const batchId = this.store.createBatch(mode);
+    const runs = configs.map((a) =>
+      this.store.createRun({ appId: a.id, batchId, logDir: this.logDir }),
+    );
+    const execution =
+      mode === "parallel" ? this.runParallel(configs, runs) : this.runSequence(batchId, configs, runs);
+    const done = execution.catch((err) => console.error("Batch failed", err));
+    return { batchId, runIds: runs.map((r) => r.id), done };
+  }
+
+  cancelRun(runId: string): "cancelled" | "not_found" | "not_active" {
+    const run = this.store.getRun(runId);
+    if (!run) return "not_found";
+    if (run.status === "queued") {
+      this.markCancelled(run.id);
+      return "cancelled";
+    }
+    if (run.status === "running") {
+      this.runner.cancel(run.id);
+      return "cancelled";
+    }
+    return "not_active";
+  }
+
+  cancelBatch(batchId: string): "cancelled" | "not_found" {
+    if (!this.store.getBatch(batchId)) return "not_found";
+    this.cancelQueued(batchId);
+    for (const run of this.store.listBatchRuns(batchId)) {
+      if (run.status === "running") this.runner.cancel(run.id);
+    }
+    return "cancelled";
+  }
+
+  private async runParallel(configs: AppConfig[], runs: Run[]): Promise<void> {
+    await Promise.all(runs.map((run, i) => this.runOne(run.id, configs[i].script)));
+  }
+
+  private async runSequence(batchId: string, configs: AppConfig[], runs: Run[]): Promise<void> {
+    for (let i = 0; i < runs.length; i++) {
+      const ran = await this.runOne(runs[i].id, configs[i].script);
+      if (!ran) continue;
+      if (this.store.getRun(runs[i].id)?.status !== "success") {
+        this.cancelQueued(batchId);
+        return;
+      }
+    }
+  }
+
+  private async runOne(runId: string, script: string): Promise<boolean> {
+    if (this.store.getRun(runId)?.status !== "queued") return false;
+    try {
+      await this.runner.start(runId, script);
+    } catch (err) {
+      console.error("Run failed to start", err);
+      this.store.updateRun(runId, { status: "failed", finishedAt: Date.now() });
+    }
+    return true;
+  }
+
+  private cancelQueued(batchId: string): void {
+    for (const run of this.store.listBatchRuns(batchId)) {
+      if (run.status === "queued") this.markCancelled(run.id);
+    }
+  }
+
+  private markCancelled(runId: string): void {
+    this.store.updateRun(runId, { status: "cancelled", finishedAt: Date.now() });
+  }
+}

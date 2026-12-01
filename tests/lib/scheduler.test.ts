@@ -1,0 +1,108 @@
+import fs from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { AppConfig } from "@/lib/config";
+import { openDb } from "@/lib/db";
+import { Runner } from "@/lib/runner";
+import { ConflictError, Scheduler, ValidationError } from "@/lib/scheduler";
+import { Store } from "@/lib/store";
+import { makeScript, tmpDir, waitFor } from "../helpers";
+
+let dir: string;
+let store: Store;
+let scheduler: Scheduler;
+let order: string;
+
+function app(id: string, body: string): AppConfig {
+  return { id, name: id, script: makeScript(dir, `${id}.sh`, body), versionUrl: "http://x/version" };
+}
+
+function setup(apps: (o: string) => AppConfig[]) {
+  order = path.join(dir, "order.txt");
+  store = new Store(openDb(":memory:"));
+  scheduler = new Scheduler(store, new Runner(store, 300), apps(order), path.join(dir, "logs"));
+}
+
+const statuses = (batchId: string) => store.listBatchRuns(batchId).map((r) => `${r.appId}:${r.status}`);
+
+beforeEach(() => {
+  dir = tmpDir();
+});
+
+describe("Scheduler", () => {
+  it("validates input", () => {
+    setup((o) => [app("a", `echo a >> ${o}`)]);
+    expect(() => scheduler.startBatch([], "parallel")).toThrow(ValidationError);
+    expect(() => scheduler.startBatch(["zzz"], "parallel")).toThrow(ValidationError);
+  });
+
+  it("runs a parallel batch", async () => {
+    setup((o) => [app("a", `echo a >> ${o}`), app("b", `echo b >> ${o}`)]);
+    const { batchId, done } = scheduler.startBatch(["a", "b"], "parallel");
+    await done;
+    expect(statuses(batchId).sort()).toEqual(["a:success", "b:success"]);
+  });
+
+  it("runs a sequence batch in order, one at a time", async () => {
+    setup((o) => [
+      app("a", `echo a-start >> ${o}; sleep 0.3; echo a-end >> ${o}`),
+      app("b", `echo b-start >> ${o}; echo b-end >> ${o}`),
+    ]);
+    const { batchId, done } = scheduler.startBatch(["a", "b"], "sequence");
+    await done;
+    expect(statuses(batchId)).toEqual(["a:success", "b:success"]);
+    expect(fs.readFileSync(order, "utf8").trim().split("\n")).toEqual(["a-start", "a-end", "b-start", "b-end"]);
+  });
+
+  it("stops a sequence after a failure and cancels the rest", async () => {
+    setup((o) => [app("a", "exit 1"), app("b", `echo b >> ${o}`)]);
+    const { batchId, done } = scheduler.startBatch(["a", "b"], "sequence");
+    await done;
+    expect(statuses(batchId)).toEqual(["a:failed", "b:cancelled"]);
+    expect(fs.existsSync(order)).toBe(false);
+  });
+
+  it("rejects an app that already has an active run", async () => {
+    setup(() => [app("a", "sleep 5")]);
+    const first = scheduler.startBatch(["a"], "parallel");
+    expect(() => scheduler.startBatch(["a"], "parallel")).toThrow(ConflictError);
+    scheduler.cancelBatch(first.batchId);
+    await first.done;
+  });
+
+  it("cancelling the current run of a sequence cancels the rest", async () => {
+    setup((o) => [app("a", `echo ready >> ${o}; sleep 30`), app("b", "echo b")]);
+    const { batchId, runIds, done } = scheduler.startBatch(["a", "b"], "sequence");
+    await waitFor(() => fs.existsSync(order));
+    expect(scheduler.cancelRun(runIds[0])).toBe("cancelled");
+    await done;
+    expect(statuses(batchId)).toEqual(["a:cancelled", "b:cancelled"]);
+  });
+
+  it("cancelling one run of a parallel batch leaves the others running", async () => {
+    setup((o) => [app("a", `echo a >> ${o}; sleep 30`), app("b", "sleep 0.5; echo b")]);
+    const { batchId, runIds, done } = scheduler.startBatch(["a", "b"], "parallel");
+    await waitFor(() => fs.existsSync(order));
+    scheduler.cancelRun(runIds[0]);
+    await done;
+    expect(statuses(batchId)).toEqual(["a:cancelled", "b:success"]);
+  });
+
+  it("cancelBatch stops every run", async () => {
+    setup(() => [app("a", "sleep 30"), app("b", "sleep 30")]);
+    const { batchId, done } = scheduler.startBatch(["a", "b"], "parallel");
+    await waitFor(() => store.listBatchRuns(batchId).every((r) => r.status === "running"));
+    expect(scheduler.cancelBatch(batchId)).toBe("cancelled");
+    await done;
+    expect(statuses(batchId)).toEqual(["a:cancelled", "b:cancelled"]);
+  });
+
+  it("reports not_found and not_active", async () => {
+    setup((o) => [app("a", `echo a >> ${o}`)]);
+    expect(scheduler.cancelRun("nope")).toBe("not_found");
+    expect(scheduler.cancelBatch("nope")).toBe("not_found");
+    const { runIds, done } = scheduler.startBatch(["a"], "parallel");
+    await done;
+    expect(scheduler.cancelRun(runIds[0])).toBe("not_active");
+  });
+});

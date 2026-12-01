@@ -1,0 +1,5 @@
+apps:
+  - id: blog
+    name: Blog
+    script: ~/bin/deploy-blog.sh
+    versionUrl: https://blog.example.com/version

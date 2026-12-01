@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -75,6 +76,13 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               <Button variant="destructive" onClick={onStopService}>Stop service</Button>
               <Button onClick={onDeploy}>Deploy</Button>
             </>
+          )}
+          {current && (
+            <Button asChild variant="outline" size="icon" title="Open history in a new tab">
+              <a href={`/apps/${app.id}/history`} target="_blank" rel="noopener noreferrer" aria-label={`${app.name} history`}>
+                <ExternalLink />
+              </a>
+            </Button>
           )}
         </div>
       </div>

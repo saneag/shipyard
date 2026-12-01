@@ -16,7 +16,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppCard, type AppInfo } from "./AppCard";
-import { RunHistory } from "./RunHistory";
 
 async function post(url: string, body?: unknown): Promise<string | null> {
   const res = await fetch(url, {
@@ -105,7 +104,6 @@ export function Dashboard() {
   const selectAllState = allSelected ? true : selectedCount > 0 ? "indeterminate" : false;
 
   const anyActive = apps.some((a) => a.activeRun);
-  const names = Object.fromEntries(apps.map((a) => [a.id, a.name]));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -130,7 +128,6 @@ export function Dashboard() {
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
       <ScrollArea className="min-h-0 flex-1">
       {apps.map((app) => (
         <AppCard
@@ -151,8 +148,6 @@ export function Dashboard() {
         />
       ))}
       </ScrollArea>
-      <RunHistory names={names} />
-      </div>
       <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { ConsoleIcon } from "./ConsoleIcon";
 import { LogViewer } from "./LogViewer";
 
@@ -119,9 +118,9 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
             <DialogTitle>{app.name} history</DialogTitle>
             <DialogDescription className="sr-only">Past runs of {app.name}</DialogDescription>
           </DialogHeader>
-          <ScrollArea className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1 overflow-y-auto">
             <AppHistory appId={app.id} />
-          </ScrollArea>
+          </div>
         </DialogContent>
       </Dialog>
     </Card>

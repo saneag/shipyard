@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
@@ -134,7 +133,7 @@ export function Dashboard() {
         )}
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
-      <ScrollArea className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
       {apps.map((app) => (
         <AppCard
           key={app.id}
@@ -153,7 +152,7 @@ export function Dashboard() {
           onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
         />
       ))}
-      </ScrollArea>
+      </div>
       <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

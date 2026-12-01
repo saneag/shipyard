@@ -38,7 +38,7 @@ test("runs selected apps in sequence", async ({ page }) => {
   await page.getByLabel("Select Fast B").check();
   await page.getByLabel("Run mode").click();
   await page.getByRole("option", { name: "Sequence" }).click();
-  await page.getByRole("button", { name: "Run selected" }).click();
+  await page.getByRole("button", { name: "Deploy selected" }).click();
   await expect(page.getByTestId("app-fast-a").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });
   await expect(page.getByTestId("app-fast-b").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });
   const lines = fs.readFileSync("tests/e2e/fixtures/out.txt", "utf8").trim().split("\n");

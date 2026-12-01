@@ -8,8 +8,8 @@ export default async function Home() {
   const session = await auth();
   if (!isAllowedGithubUser(session?.user)) redirect("/login");
   return (
-    <main className="mx-auto flex h-screen max-w-4xl flex-col px-4 py-6">
-      <header className="flex shrink-0 items-center justify-between gap-3">
+    <main className="mx-auto max-w-4xl px-4 py-6">
+      <header className="flex items-center justify-between gap-3">
         <h1 className="flex items-center gap-2.5 text-xl font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={36} height={36} />

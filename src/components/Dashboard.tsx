@@ -107,8 +107,8 @@ export function Dashboard() {
 
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="my-4 flex shrink-0 flex-wrap items-center gap-3">
+    <div>
+      <div className="my-4 flex flex-wrap items-center gap-3">
         <Checkbox
           aria-label="Select all"
           checked={selectAllState}
@@ -132,8 +132,8 @@ export function Dashboard() {
           <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
         )}
       </div>
-      {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {error && <div className="my-2 text-sm text-red-400">{error}</div>}
+      <div>
       {apps.map((app) => (
         <AppCard
           key={app.id}

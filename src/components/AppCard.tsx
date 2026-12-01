@@ -1,0 +1,64 @@
+"use client";
+
+import { useState } from "react";
+import { LogViewer } from "./LogViewer";
+
+export type RunInfo = { id: string; batchId: string; status: string };
+export type AppInfo = {
+  id: string;
+  name: string;
+  version: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
+  activeRun: RunInfo | null;
+  lastRun: RunInfo | null;
+};
+
+type Props = {
+  app: AppInfo;
+  selected: boolean;
+  onSelect: (checked: boolean) => void;
+  onDeploy: () => void;
+  onStop: (runId: string) => void;
+};
+
+export function AppCard({ app, selected, onSelect, onDeploy, onStop }: Props) {
+  const [showLogs, setShowLogs] = useState(false);
+  const current = app.activeRun ?? app.lastRun;
+  const status = current?.status ?? "idle";
+
+  return (
+    <div className="card" data-testid={`app-${app.id}`}>
+      <div className="card-head">
+        <label className="title">
+          <input
+            type="checkbox"
+            aria-label={`Select ${app.name}`}
+            checked={selected}
+            disabled={!!app.activeRun}
+            onChange={(e) => onSelect(e.target.checked)}
+          />
+          {app.name}
+          <span className={`badge ${status}`} data-testid="status">{status}</span>
+        </label>
+        <div className="actions">
+          <button onClick={() => setShowLogs((v) => !v)} disabled={!current}>Logs</button>
+          {app.activeRun ? (
+            <button className="danger" onClick={() => onStop(app.activeRun!.id)}>Stop</button>
+          ) : (
+            <button className="primary" onClick={onDeploy}>Deploy</button>
+          )}
+        </div>
+      </div>
+      <div className="version">
+        {app.version.ok
+          ? Object.entries(app.version.data)
+              .filter(([, v]) => typeof v !== "object")
+              .map(([k, v]) => <span key={k}>{k}: {String(v)}</span>)
+          : <span>/version unavailable: {app.version.error}</span>}
+      </div>
+      {!app.activeRun && app.lastRun?.status === "cancelled" && (
+        <div className="warn">Cancelled, state unknown. Check the version above.</div>
+      )}
+      {showLogs && current && <LogViewer key={current.id} runId={current.id} />}
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+import { auth } from "@/auth";
+import { isAllowedGithubUser } from "@/lib/allowlist";
+
+export default auth((req) => {
+  const { pathname } = req.nextUrl;
+  if (pathname.startsWith("/api/auth") || pathname === "/login") return;
+  if (isAllowedGithubUser(req.auth?.user as { id?: string; login?: string } | undefined)) return;
+  if (pathname.startsWith("/api/")) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return new Response(null, { status: 307, headers: { Location: "/login" } });
+});
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

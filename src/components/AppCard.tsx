@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConsoleIcon } from "./ConsoleIcon";
 import { LogViewer } from "./LogViewer";
 
 const DEPLOY_COLORS: Record<string, string> = {
@@ -63,7 +64,10 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           </Badge>
         </label>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>Logs</Button>
+          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>
+            {app.activeRun && <ConsoleIcon className="text-green-400" />}
+            Logs
+          </Button>
           {app.activeRun ? (
             <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
           ) : (

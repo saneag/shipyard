@@ -40,7 +40,11 @@ export function Dashboard() {
   }, [refresh]);
 
   const act = async (fn: () => Promise<string | null>) => {
-    setError(await fn());
+    try {
+      setError(await fn());
+    } catch {
+      setError("Network error");
+    }
     refresh();
   };
 

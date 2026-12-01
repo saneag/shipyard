@@ -37,7 +37,9 @@ Shipyard is a small web dashboard for running deploy scripts from `~/bin`. Each 
    mkdir -p ~/.config/systemd/user && cp deploy/shipyard.service ~/.config/systemd/user/ && systemctl --user enable --now shipyard && loginctl enable-linger $USER
    ```
 
-   The unit expects the repository in `~/shipyard`.
+   The unit expects the repository in `~/shipyard`. With nvm or another user-local Node, add `Environment=PATH=<node bin dir>:/usr/local/bin:/usr/bin:/bin` to the unit so `node` resolves.
+
+   `AUTH_URL` must be the public https origin (for example `https://shipyard.example.com`). Shipyard runs behind nginx on plain http, so without it the login redirect and the auth callbacks would point at `http://127.0.0.1:3000`.
 
 6. Put nginx in front. Adapt `deploy/nginx.conf` (server name, certificates) and enable it. It rate-limits `/api/auth/` and sets `X-Forwarded-Host`, which the app uses for its Origin check.
 

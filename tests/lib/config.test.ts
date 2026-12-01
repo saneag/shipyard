@@ -37,6 +37,14 @@ describe("loadConfig", () => {
     expect(() => loadConfig(cfg, bin)).toThrow(/must be inside/);
   });
 
+  it("rejects a sibling directory that shares the bin dir name as prefix", () => {
+    const { cfg, bin } = setup((s) => `apps:\n${app(s)}`);
+    const evilDir = `${bin}-evil`;
+    fs.mkdirSync(evilDir);
+    fs.writeFileSync(cfg, `apps:\n${app(makeScript(evilDir, "x.sh", "echo no"))}`);
+    expect(() => loadConfig(cfg, bin)).toThrow(/must be inside/);
+  });
+
   it("rejects a path that escapes with ..", () => {
     const { cfg, bin, dir } = setup((s) => `apps:\n${app(s)}`);
     makeScript(dir, "evil.sh", "echo no");

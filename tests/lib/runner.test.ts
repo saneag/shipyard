@@ -95,4 +95,28 @@ describe("Runner", () => {
   it("returns false when cancelling an inactive run", () => {
     expect(runner.cancel("nope")).toBe(false);
   });
+
+  it("is inactive and not cancellable once the run has finished", async () => {
+    const run = newRun();
+    await runner.start(run.id, makeScript(dir, "quick.sh", "echo hi"));
+    expect(runner.isActive(run.id)).toBe(false);
+    expect(runner.cancel(run.id)).toBe(false);
+  });
+
+  it("does not leave a kill timer when cancel races the child exit", async () => {
+    const run = newRun();
+    const finished = runner.start(run.id, makeScript(dir, "race.sh", "exit 0"));
+    await waitFor(() => !runner.isActive(run.id));
+    expect(runner.cancel(run.id)).toBe(false);
+    await finished;
+    expect(store.getRun(run.id)?.status).toBe("success");
+  });
+
+  it("marks the run failed when the log file cannot be written", async () => {
+    const run = newRun();
+    fs.rmSync(path.join(dir, "logs"), { recursive: true });
+    await runner.start(run.id, makeScript(dir, "nolog.sh", "sleep 30"));
+    expect(store.getRun(run.id)?.status).toBe("failed");
+    expect(runner.isActive(run.id)).toBe(false);
+  });
 });

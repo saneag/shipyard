@@ -9,6 +9,7 @@ const AppSchema = z.object({
   name: z.string().min(1),
   script: z.string().min(1),
   versionUrl: z.string().url(),
+  url: z.string().url().optional(),
 });
 const FileSchema = z.object({ apps: z.array(AppSchema).min(1) });
 

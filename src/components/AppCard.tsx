@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { History } from "lucide-react";
+import { ExternalLink, History } from "lucide-react";
 import { AppHistory } from "@/components/AppHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ export type RunInfo = { id: string; batchId: string; status: string; startedAt: 
 export type AppInfo = {
   id: string;
   name: string;
+  url: string | null;
   version: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
   activeRun: RunInfo | null;
   lastRun: RunInfo | null;
@@ -85,6 +86,13 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               )}
               <Button onClick={onDeploy}>Deploy</Button>
             </>
+          )}
+          {app.url && (
+            <Button asChild variant="outline" size="icon" title="Open the app in a new window">
+              <a href={app.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${app.name}`}>
+                <ExternalLink />
+              </a>
+            </Button>
           )}
           {current && (
             <Button

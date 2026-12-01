@@ -25,6 +25,13 @@ describe("loadConfig", () => {
     ]);
   });
 
+  it("loads an optional public url and rejects an invalid one", () => {
+    const withUrl = setup((s) => `apps:\n${app(s)}    url: https://blog.example.com\n`);
+    expect(loadConfig(withUrl.cfg, withUrl.bin)[0].url).toBe("https://blog.example.com");
+    const bad = setup((s) => `apps:\n${app(s)}    url: not-a-url\n`);
+    expect(() => loadConfig(bad.cfg, bad.bin)).toThrow();
+  });
+
   it("rejects duplicate ids", () => {
     const { cfg, bin } = setup((s) => `apps:\n${app(s)}${app(s)}`);
     expect(() => loadConfig(cfg, bin)).toThrow(/Duplicate app id: blog/);

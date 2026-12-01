@@ -3,3 +3,4 @@ apps:
     name: Blog
     script: ~/bin/deploy-blog.sh
     versionUrl: https://blog.example.com/version
+    url: https://blog.example.com

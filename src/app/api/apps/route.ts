@@ -13,6 +13,7 @@ export async function GET(req: Request) {
     apps.map(async (app) => ({
       id: app.id,
       name: app.name,
+      url: app.url ?? null,
       version: await fetchVersion(app.versionUrl),
       activeRun: toPublicRun(store.activeRunForApp(app.id)),
       lastRun: toPublicRun(store.lastRunForApp(app.id)),

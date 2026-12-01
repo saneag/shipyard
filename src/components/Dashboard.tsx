@@ -1,0 +1,105 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AppCard, type AppInfo } from "./AppCard";
+import { RunHistory } from "./RunHistory";
+
+async function post(url: string, body?: unknown): Promise<string | null> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.ok) return null;
+  const data = await res.json().catch(() => ({}));
+  return data.error ?? `Request failed (${res.status})`;
+}
+
+export function Dashboard() {
+  const [apps, setApps] = useState<AppInfo[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [mode, setMode] = useState<"parallel" | "sequence">("sequence");
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch("/api/apps");
+      if (res.ok) setApps((await res.json()).apps);
+    } catch {
+      // network error, retry on the next poll
+    }
+  }, []);
+
+  useEffect(() => {
+    const first = setTimeout(refresh, 0);
+    const timer = setInterval(refresh, 4000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [refresh]);
+
+  const act = async (fn: () => Promise<string | null>) => {
+    setError(await fn());
+    refresh();
+  };
+
+  const deploy = (id: string) =>
+    act(() => post("/api/batches", { appIds: [id], mode: "parallel" }));
+
+  const runSelected = () =>
+    act(async () => {
+      const ids = apps.filter((a) => selected.has(a.id)).map((a) => a.id);
+      const err = await post("/api/batches", { appIds: ids, mode });
+      if (!err) setSelected(new Set());
+      return err;
+    });
+
+  const stopAll = () =>
+    act(async () => {
+      const batchIds = [...new Set(apps.flatMap((a) => (a.activeRun ? [a.activeRun.batchId] : [])))];
+      const errors = await Promise.all(batchIds.map((id) => post(`/api/batches/${id}/cancel`)));
+      return errors.find(Boolean) ?? null;
+    });
+
+  const anyActive = apps.some((a) => a.activeRun);
+  const names = Object.fromEntries(apps.map((a) => [a.id, a.name]));
+
+  return (
+    <>
+      <div className="toolbar">
+        <button
+          onClick={() => setSelected(new Set(apps.filter((a) => !a.activeRun).map((a) => a.id)))}
+        >
+          Select all
+        </button>
+        <button onClick={() => setSelected(new Set())}>Clear</button>
+        <select aria-label="Run mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+          <option value="sequence">sequence</option>
+          <option value="parallel">parallel</option>
+        </select>
+        <button className="primary" disabled={selected.size === 0} onClick={runSelected}>Run selected</button>
+        <button className="danger" disabled={!anyActive} onClick={stopAll}>Stop all</button>
+      </div>
+      {error && <div className="error">{error}</div>}
+      {apps.map((app) => (
+        <AppCard
+          key={app.id}
+          app={app}
+          selected={selected.has(app.id)}
+          onSelect={(checked) =>
+            setSelected((prev) => {
+              const next = new Set(prev);
+              if (checked) next.add(app.id);
+              else next.delete(app.id);
+              return next;
+            })
+          }
+          onDeploy={() => deploy(app.id)}
+          onStop={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
+        />
+      ))}
+      <RunHistory names={names} />
+    </>
+  );
+}

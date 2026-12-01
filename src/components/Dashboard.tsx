@@ -123,7 +123,7 @@ export function Dashboard() {
             <SelectItem value="parallel">Parallel</SelectItem>
           </SelectContent>
         </Select>
-        <Button disabled={selected.size === 0} onClick={runSelected}>Deploy selected</Button>
+        {selected.size > 0 && <Button onClick={runSelected}>Deploy selected</Button>}
         <Button variant="destructive" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</Button>
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>

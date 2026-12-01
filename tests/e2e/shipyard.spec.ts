@@ -26,7 +26,7 @@ test("deploys one app and shows its log", async ({ page }) => {
   await page.goto("/");
   const card = page.getByTestId("app-fast-a");
   await card.getByRole("button", { name: "Deploy" }).click();
-  await expect(card.getByTestId("status")).toHaveText("success", { timeout: 15_000 });
+  await expect(card.getByTestId("status")).toHaveText("Deployment: success", { timeout: 15_000 });
   await card.getByRole("button", { name: "Logs" }).click();
   await expect(card.locator("pre.log")).toContainText("fast-a done");
 });
@@ -38,8 +38,8 @@ test("runs selected apps in sequence", async ({ page }) => {
   await page.getByLabel("Select Fast B").check();
   await page.getByLabel("Run mode").selectOption("sequence");
   await page.getByRole("button", { name: "Run selected" }).click();
-  await expect(page.getByTestId("app-fast-a").getByTestId("status")).toHaveText("success", { timeout: 20_000 });
-  await expect(page.getByTestId("app-fast-b").getByTestId("status")).toHaveText("success", { timeout: 20_000 });
+  await expect(page.getByTestId("app-fast-a").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });
+  await expect(page.getByTestId("app-fast-b").getByTestId("status")).toHaveText("Deployment: success", { timeout: 20_000 });
   const lines = fs.readFileSync("tests/e2e/fixtures/out.txt", "utf8").trim().split("\n");
   expect(lines).toEqual(["fast-a start", "fast-a end", "fast-b start", "fast-b end"]);
 });
@@ -48,8 +48,8 @@ test("stops a running deploy", async ({ page }) => {
   await page.goto("/");
   const card = page.getByTestId("app-slow");
   await card.getByRole("button", { name: "Deploy" }).click();
-  await expect(card.getByTestId("status")).toHaveText("running", { timeout: 10_000 });
-  await card.getByRole("button", { name: "Stop" }).click();
-  await expect(card.getByTestId("status")).toHaveText("cancelled", { timeout: 15_000 });
+  await expect(card.getByTestId("status")).toHaveText("Deployment: running", { timeout: 10_000 });
+  await card.getByRole("button", { name: "Stop deployment" }).click();
+  await expect(card.getByTestId("status")).toHaveText("Deployment: cancelled", { timeout: 15_000 });
   await expect(card.getByText("Cancelled, state unknown")).toBeVisible();
 });

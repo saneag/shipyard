@@ -35,7 +35,7 @@ export class Runner {
     return this.active.has(runId);
   }
 
-  start(runId: string, script: string): Promise<void> {
+  start(runId: string, script: string, args: string[] = []): Promise<void> {
     const run = this.store.getRun(runId);
     if (!run) throw new Error(`Unknown run: ${runId}`);
 
@@ -74,7 +74,7 @@ export class Runner {
 
       let child: ChildProcess;
       try {
-        child = spawn(script, [], { detached: true, env: scriptEnv() as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
+        child = spawn(script, args, { detached: true, env: scriptEnv() as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
       } catch (err) {
         finish("failed", null, `Failed to start: ${(err as Error).message}`);
         return;

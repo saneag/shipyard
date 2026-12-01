@@ -17,13 +17,20 @@ type Props = {
   selected: boolean;
   onSelect: (checked: boolean) => void;
   onDeploy: () => void;
-  onStop: (runId: string) => void;
+  onStopService: () => void;
+  onStopDeployment: (runId: string) => void;
 };
 
-export function AppCard({ app, selected, onSelect, onDeploy, onStop }: Props) {
+function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
+  if (version.ok) return "up";
+  return /^HTTP |^Unexpected/.test(version.error) ? "error" : "down";
+}
+
+export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onStopDeployment }: Props) {
   const [showLogs, setShowLogs] = useState(false);
   const current = app.activeRun ?? app.lastRun;
   const status = current?.status ?? "idle";
+  const service = serviceState(app.version);
 
   return (
     <div className="card" data-testid={`app-${app.id}`}>
@@ -37,14 +44,22 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStop }: Props) {
             onChange={(e) => onSelect(e.target.checked)}
           />
           {app.name}
-          <span className={`badge ${status}`} data-testid="status">{status}</span>
+          <span className={`badge ${status}`} data-testid="status" title="Deployment status">
+            Deployment: {status}
+          </span>
+          <span className={`badge service-${service}`} data-testid="service-status" title="Service status">
+            Service: {service}
+          </span>
         </label>
         <div className="actions">
           <button onClick={() => setShowLogs((v) => !v)} disabled={!current}>Logs</button>
           {app.activeRun ? (
-            <button className="danger" onClick={() => onStop(app.activeRun!.id)}>Stop</button>
+            <button className="danger" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</button>
           ) : (
-            <button className="primary" onClick={onDeploy}>Deploy</button>
+            <>
+              <button className="danger" onClick={onStopService}>Stop service</button>
+              <button className="primary" onClick={onDeploy}>Deploy</button>
+            </>
           )}
         </div>
       </div>

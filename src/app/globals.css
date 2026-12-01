@@ -4,6 +4,7 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
 .login { display: grid; place-items: center; align-content: center; gap: 16px; min-height: 100vh; }
 .top, .toolbar, .card-head, .actions { display: flex; align-items: center; gap: 12px; }
 .top { justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; }
 .toolbar { margin: 16px 0; flex-wrap: wrap; }
 button, select { background: #1c2028; color: inherit; border: 1px solid #343a46; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -17,6 +18,9 @@ button.danger { background: #b3261e; border-color: #b3261e; }
 .badge.success { background: #1b5e20; }
 .badge.failed { background: #8b1a1a; }
 .badge.cancelled { background: #4a4f5a; }
+.badge.service-up { background: #1b5e20; }
+.badge.service-error { background: #7a5b00; }
+.badge.service-down { background: #8b1a1a; }
 .version { font-size: 13px; color: #9aa3b2; margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
 .warn { color: #f0b429; font-size: 13px; margin-top: 6px; }
 .error { color: #ff7b72; margin: 8px 0; }

@@ -59,7 +59,21 @@ export function Dashboard() {
       return err;
     });
 
-  const stopAll = () =>
+  const stopService = (ids: string[], label: string) => {
+    if (!window.confirm(`Stop ${label}? This takes the service down.`)) return;
+    act(async () => {
+      const err = await post("/api/batches", { appIds: ids, mode: "parallel", action: "stop" });
+      if (!err) setSelected(new Set());
+      return err;
+    });
+  };
+
+  const stopSelectedServices = () => {
+    const chosen = apps.filter((a) => selected.has(a.id));
+    stopService(chosen.map((a) => a.id), chosen.length === 1 ? chosen[0].name : `${chosen.length} services`);
+  };
+
+  const stopAllDeployments = () =>
     act(async () => {
       const batchIds = [...new Set(apps.flatMap((a) => (a.activeRun ? [a.activeRun.batchId] : [])))];
       const errors = await Promise.all(batchIds.map((id) => post(`/api/batches/${id}/cancel`)));
@@ -79,11 +93,12 @@ export function Dashboard() {
         </button>
         <button onClick={() => setSelected(new Set())}>Clear</button>
         <select aria-label="Run mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-          <option value="sequence">sequence</option>
-          <option value="parallel">parallel</option>
+          <option value="sequence">Sequence</option>
+          <option value="parallel">Parallel</option>
         </select>
         <button className="primary" disabled={selected.size === 0} onClick={runSelected}>Run selected</button>
-        <button className="danger" disabled={!anyActive} onClick={stopAll}>Stop all</button>
+        <button className="danger" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</button>
+        <button className="danger" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</button>
       </div>
       {error && <div className="error">{error}</div>}
       {apps.map((app) => (
@@ -100,7 +115,8 @@ export function Dashboard() {
             })
           }
           onDeploy={() => deploy(app.id)}
-          onStop={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
+          onStopService={() => stopService([app.id], app.name)}
+          onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
         />
       ))}
       <RunHistory names={names} />

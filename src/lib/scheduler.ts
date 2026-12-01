@@ -5,6 +5,8 @@ import type { BatchMode } from "./schema";
 import type { Run, Store } from "./store";
 
 export class ValidationError extends Error {}
+export type BatchAction = "deploy" | "stop";
+
 export class ConflictError extends Error {}
 
 export class Scheduler {
@@ -17,7 +19,7 @@ export class Scheduler {
     fs.mkdirSync(this.logDir, { recursive: true });
   }
 
-  startBatch(appIds: string[], mode: BatchMode) {
+  startBatch(appIds: string[], mode: BatchMode, action: BatchAction = "deploy") {
     const unique = [...new Set(appIds)];
     if (unique.length === 0) throw new ValidationError("No apps selected");
     const configs = unique.map((id) => {
@@ -35,8 +37,9 @@ export class Scheduler {
     const runs = configs.map((a) =>
       this.store.createRun({ appId: a.id, batchId, logDir: this.logDir }),
     );
+    const args = action === "stop" ? ["stop"] : [];
     const execution =
-      mode === "parallel" ? this.runParallel(configs, runs) : this.runSequence(batchId, configs, runs);
+      mode === "parallel" ? this.runParallel(configs, runs, args) : this.runSequence(batchId, configs, runs, args);
     const done = execution.catch((err) => console.error("Batch failed", err));
     return { batchId, runIds: runs.map((r) => r.id), done };
   }
@@ -63,13 +66,18 @@ export class Scheduler {
     return "cancelled";
   }
 
-  private async runParallel(configs: AppConfig[], runs: Run[]): Promise<void> {
-    await Promise.all(runs.map((run, i) => this.runOne(run.id, configs[i].script)));
+  private async runParallel(configs: AppConfig[], runs: Run[], args: string[]): Promise<void> {
+    await Promise.all(runs.map((run, i) => this.runOne(run.id, configs[i].script, args)));
   }
 
-  private async runSequence(batchId: string, configs: AppConfig[], runs: Run[]): Promise<void> {
+  private async runSequence(
+    batchId: string,
+    configs: AppConfig[],
+    runs: Run[],
+    args: string[],
+  ): Promise<void> {
     for (let i = 0; i < runs.length; i++) {
-      const ran = await this.runOne(runs[i].id, configs[i].script);
+      const ran = await this.runOne(runs[i].id, configs[i].script, args);
       if (!ran) continue;
       if (this.store.getRun(runs[i].id)?.status !== "success") {
         this.cancelQueued(batchId);
@@ -78,10 +86,10 @@ export class Scheduler {
     }
   }
 
-  private async runOne(runId: string, script: string): Promise<boolean> {
+  private async runOne(runId: string, script: string, args: string[]): Promise<boolean> {
     if (this.store.getRun(runId)?.status !== "queued") return false;
     try {
-      await this.runner.start(runId, script);
+      await this.runner.start(runId, script, args);
     } catch (err) {
       console.error("Run failed to start", err);
       this.store.updateRun(runId, { status: "failed", finishedAt: Date.now() });

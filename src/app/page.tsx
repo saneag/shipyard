@@ -9,7 +9,11 @@ export default async function Home() {
   return (
     <main>
       <header className="top">
-        <h1>Shipyard</h1>
+        <h1 className="brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" width={36} height={36} />
+          Shipyard
+        </h1>
         <form
           action={async () => {
             "use server";

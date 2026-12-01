@@ -12,4 +12,4 @@ export default auth((req) => {
   return NextResponse.redirect(new URL("/login", process.env.AUTH_URL ?? req.nextUrl));
 });
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|logo.png).*)"] };

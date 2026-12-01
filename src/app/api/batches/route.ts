@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const Body = z.object({
   appIds: z.array(z.string()),
   mode: z.enum(["parallel", "sequence"]),
+  action: z.enum(["deploy", "stop"]).default("deploy"),
 });
 
 export async function POST(req: Request) {
@@ -16,7 +17,11 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid body" }, { status: 400 });
   try {
-    const { batchId, runIds } = getServices().scheduler.startBatch(parsed.data.appIds, parsed.data.mode);
+    const { batchId, runIds } = getServices().scheduler.startBatch(
+      parsed.data.appIds,
+      parsed.data.mode,
+      parsed.data.action,
+    );
     return Response.json({ batchId, runIds }, { status: 202 });
   } catch (err) {
     return errorResponse(err);

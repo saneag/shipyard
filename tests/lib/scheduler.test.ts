@@ -43,6 +43,13 @@ describe("Scheduler", () => {
     expect(() => scheduler.startBatch(["zzz"], "parallel")).toThrow(ValidationError);
   });
 
+  it("passes stop to the script for a stop batch", async () => {
+    setup((o) => [app("a", `echo "args:$1" >> ${o}`)]);
+    const { done } = scheduler.startBatch(["a"], "parallel", "stop");
+    await done;
+    expect(fs.readFileSync(order, "utf8").trim()).toBe("args:stop");
+  });
+
   it("runs a parallel batch", async () => {
     setup((o) => [app("a", `echo a >> ${o}`), app("b", `echo b >> ${o}`)]);
     const { batchId, done } = scheduler.startBatch(["a", "b"], "parallel");

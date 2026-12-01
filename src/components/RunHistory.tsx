@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -44,7 +45,7 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
   return (
     <section className="mt-3 flex max-h-[35vh] min-h-0 shrink-0 flex-col">
       <h2 className="mb-2 shrink-0 text-lg font-semibold">History</h2>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <ScrollArea className="min-h-0 flex-1">
       <Table>
         <TableHeader>
           <TableRow>
@@ -67,7 +68,7 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
           ))}
         </TableBody>
       </Table>
-      </div>
+      </ScrollArea>
       {pages > 1 && (
         <div className="mt-3 flex shrink-0 items-center justify-end gap-3 text-sm">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>

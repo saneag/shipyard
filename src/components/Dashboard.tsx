@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppCard, type AppInfo } from "./AppCard";
 import { RunHistory } from "./RunHistory";
@@ -129,7 +130,7 @@ export function Dashboard() {
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <ScrollArea className="min-h-0 flex-1">
       {apps.map((app) => (
         <AppCard
           key={app.id}
@@ -148,7 +149,7 @@ export function Dashboard() {
           onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
         />
       ))}
-      </div>
+      </ScrollArea>
       <RunHistory names={names} />
       <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
         <AlertDialogContent>

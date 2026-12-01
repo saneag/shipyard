@@ -69,6 +69,10 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           </Badge>
         </label>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>
+            {app.activeRun && <ConsoleIcon className="text-green-400" />}
+            Logs
+          </Button>
           {app.activeRun ? (
             <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
           ) : (
@@ -77,10 +81,6 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               <Button onClick={onDeploy}>Deploy</Button>
             </>
           )}
-          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>
-            {app.activeRun && <ConsoleIcon className="text-green-400" />}
-            Logs
-          </Button>
           {current && (
             <Button
               variant="outline"

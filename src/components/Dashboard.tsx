@@ -67,8 +67,7 @@ export function Dashboard() {
 
   const runSelected = () =>
     act(async () => {
-      const ids = apps.filter((a) => selected.has(a.id)).map((a) => a.id);
-      const err = await post("/api/batches", { appIds: ids, mode });
+      const err = await post("/api/batches", { appIds: deployable.map((a) => a.id), mode });
       if (!err) setSelected(new Set());
       return err;
     });
@@ -86,7 +85,10 @@ export function Dashboard() {
     });
   };
 
-  const runningSelected = apps.filter((a) => selected.has(a.id) && serviceState(a.version) !== "down");
+  const chosenApps = apps.filter((a) => selected.has(a.id));
+  const deployable = chosenApps.filter((a) => !a.activeRun);
+  const deploying = chosenApps.filter((a) => a.activeRun);
+  const runningSelected = deployable.filter((a) => serviceState(a.version) !== "down");
 
   const stopSelectedServices = () => {
     const chosen = runningSelected;
@@ -95,17 +97,15 @@ export function Dashboard() {
 
   const stopAllDeployments = () =>
     act(async () => {
-      const batchIds = [...new Set(apps.flatMap((a) => (a.activeRun ? [a.activeRun.batchId] : [])))];
-      const errors = await Promise.all(batchIds.map((id) => post(`/api/batches/${id}/cancel`)));
+      const errors = await Promise.all(deploying.map((a) => post(`/api/runs/${a.activeRun!.id}/cancel`)));
       return errors.find(Boolean) ?? null;
     });
 
-  const selectable = apps.filter((a) => !a.activeRun);
+  const selectable = apps;
   const selectedCount = selectable.filter((a) => selected.has(a.id)).length;
   const allSelected = selectable.length > 0 && selectedCount === selectable.length;
   const selectAllState = allSelected ? true : selectedCount > 0 ? "indeterminate" : false;
 
-  const anyActive = apps.some((a) => a.activeRun);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -125,11 +125,13 @@ export function Dashboard() {
             <SelectItem value="parallel">Parallel</SelectItem>
           </SelectContent>
         </Select>
-        {selected.size > 0 && <Button onClick={runSelected}>Deploy selected</Button>}
+        {deployable.length > 0 && <Button onClick={runSelected}>Deploy selected</Button>}
         {runningSelected.length > 0 && (
           <Button variant="destructive" onClick={stopSelectedServices}>Stop service</Button>
         )}
-        <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
+        {deploying.length > 0 && (
+          <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
+        )}
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
       <ScrollArea className="min-h-0 flex-1">

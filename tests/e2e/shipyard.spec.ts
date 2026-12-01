@@ -54,7 +54,9 @@ test("stops a running deploy", async ({ page }) => {
   const card = page.getByTestId("app-slow");
   await card.getByRole("button", { name: "Deploy" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: running", { timeout: 10_000 });
-  await card.getByRole("button", { name: "Stop deployment" }).click();
+  await expect(page.getByRole("button", { name: "Stop deployments" })).toHaveCount(0);
+  await card.getByLabel("Select Slow").check();
+  await page.getByRole("button", { name: "Stop deployments" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: cancelled", { timeout: 15_000 });
   await expect(card.getByText("Cancelled, state unknown")).toBeVisible();
 });

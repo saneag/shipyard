@@ -57,7 +57,6 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           <Checkbox
             aria-label={`Select ${app.name}`}
             checked={selected}
-            disabled={!!app.activeRun}
             onCheckedChange={(v) => onSelect(v === true)}
           />
           {app.name}

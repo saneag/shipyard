@@ -46,14 +46,23 @@ export class Store {
     this.db.update(runs).set(patch).where(eq(runs.id, id)).run();
   }
 
-  listRuns(opts: { appId?: string; limit?: number } = {}): Run[] {
+  listRuns(opts: { appId?: string; limit?: number; offset?: number } = {}): Run[] {
     return this.db
       .select()
       .from(runs)
       .where(opts.appId ? eq(runs.appId, opts.appId) : undefined)
       .orderBy(desc(runs.createdAt), desc(sql`rowid`))
       .limit(opts.limit ?? 50)
+      .offset(opts.offset ?? 0)
       .all();
+  }
+
+  countRuns(opts: { appId?: string } = {}): number {
+    return this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(runs)
+      .where(opts.appId ? eq(runs.appId, opts.appId) : undefined)
+      .get()!.count;
   }
 
   listBatchRuns(batchId: string): Run[] {

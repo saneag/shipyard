@@ -40,6 +40,9 @@ describe("Store", () => {
     const r3 = store.createRun({ appId: "a", batchId, logDir: "/l" });
     expect(store.listRuns().map((r) => r.id)).toEqual([r3.id, r2.id, r1.id]);
     expect(store.listRuns({ appId: "a" }).map((r) => r.id)).toEqual([r3.id, r1.id]);
+    expect(store.listRuns({ limit: 1, offset: 1 }).map((r) => r.id)).toEqual([r2.id]);
+    expect(store.countRuns()).toBe(3);
+    expect(store.countRuns({ appId: "a" })).toBe(2);
     expect(store.listBatchRuns(batchId).map((r) => r.id)).toEqual([r1.id, r2.id, r3.id]);
   });
 

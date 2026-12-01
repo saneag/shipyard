@@ -22,13 +22,17 @@ test("redirects to login without a session", async ({ browser }) => {
   await context.close();
 });
 
-test("deploys one app and shows its log", async ({ page }) => {
+test("shows the log only while a deploy is running", async ({ page }) => {
   await page.goto("/");
-  const card = page.getByTestId("app-fast-a");
+  const card = page.getByTestId("app-slow");
+  await expect(card.getByRole("button", { name: "Logs" })).toHaveCount(0);
   await card.getByRole("button", { name: "Deploy" }).click();
-  await expect(card.getByTestId("status")).toHaveText("Deployment: success", { timeout: 15_000 });
+  await expect(card.getByTestId("status")).toHaveText("Deployment: running", { timeout: 10_000 });
   await card.getByRole("button", { name: "Logs" }).click();
-  await expect(card.locator("pre")).toContainText("fast-a done");
+  await expect(card.locator("pre")).toContainText("slow started");
+  await card.getByRole("button", { name: "Stop deployment" }).click();
+  await expect(card.getByTestId("status")).toHaveText("Deployment: cancelled", { timeout: 15_000 });
+  await expect(card.getByRole("button", { name: "Logs" })).toHaveCount(0);
 });
 
 test("runs selected apps in sequence", async ({ page }) => {

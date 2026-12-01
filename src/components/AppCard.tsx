@@ -44,7 +44,7 @@ function serviceState(version: AppInfo["version"]): "up" | "error" | "down" {
 }
 
 export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onStopDeployment }: Props) {
-  const [showLogs, setShowLogs] = useState(false);
+  const [logsRunId, setLogsRunId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const current = app.activeRun ?? app.lastRun;
   const status = current?.status ?? "idle";
@@ -69,15 +69,22 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           </Badge>
         </label>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setShowLogs((v) => !v)} disabled={!current}>
-            {app.activeRun && <ConsoleIcon className="text-green-400" />}
-            Logs
-          </Button>
+          {app.activeRun && (
+            <Button
+              variant="outline"
+              onClick={() => setLogsRunId((id) => (id === app.activeRun!.id ? null : app.activeRun!.id))}
+            >
+              <ConsoleIcon className="text-green-400" />
+              Logs
+            </Button>
+          )}
           {app.activeRun ? (
             <Button variant="destructive" onClick={() => onStopDeployment(app.activeRun!.id)}>Stop deployment</Button>
           ) : (
             <>
-              <Button variant="destructive" onClick={onStopService}>Stop service</Button>
+              {service !== "down" && (
+                <Button variant="destructive" onClick={onStopService}>Stop service</Button>
+              )}
               <Button onClick={onDeploy}>Deploy</Button>
             </>
           )}
@@ -104,7 +111,9 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
       {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (
         <div className="mt-1.5 text-sm text-amber-400">Cancelled, state unknown. Check the version above.</div>
       )}
-      {showLogs && current && <LogViewer key={current.id} runId={current.id} />}
+      {app.activeRun && logsRunId === app.activeRun.id && (
+        <LogViewer key={app.activeRun.id} runId={app.activeRun.id} />
+      )}
       <Dialog open={showHistory} onOpenChange={setShowHistory}>
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
           <DialogHeader>

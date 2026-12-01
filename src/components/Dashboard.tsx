@@ -107,8 +107,8 @@ export function Dashboard() {
   const names = Object.fromEntries(apps.map((a) => [a.id, a.name]));
 
   return (
-    <>
-      <div className="my-4 flex flex-wrap items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="my-4 flex shrink-0 flex-wrap items-center gap-3">
         <Checkbox
           aria-label="Select all"
           checked={selectAllState}
@@ -128,7 +128,8 @@ export function Dashboard() {
         <Button variant="destructive" disabled={selected.size === 0} onClick={stopSelectedServices}>Stop all</Button>
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
-      {error && <div className="my-2 text-sm text-red-400">{error}</div>}
+      {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
       {apps.map((app) => (
         <AppCard
           key={app.id}
@@ -147,6 +148,7 @@ export function Dashboard() {
           onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
         />
       ))}
+      </div>
       <RunHistory names={names} />
       <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
         <AlertDialogContent>
@@ -160,6 +162,6 @@ export function Dashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

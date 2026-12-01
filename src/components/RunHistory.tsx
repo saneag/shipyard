@@ -42,8 +42,9 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
   if (total === 0) return null;
 
   return (
-    <section>
-      <h2 className="mb-2 text-lg font-semibold">History</h2>
+    <section className="mt-3 flex max-h-[35vh] min-h-0 shrink-0 flex-col">
+      <h2 className="mb-2 shrink-0 text-lg font-semibold">History</h2>
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -66,8 +67,9 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
           ))}
         </TableBody>
       </Table>
+      </div>
       {pages > 1 && (
-        <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+        <div className="mt-3 flex shrink-0 items-center justify-end gap-3 text-sm">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
           <span>Page {page} of {pages}</span>
           <Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>

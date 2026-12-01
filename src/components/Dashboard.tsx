@@ -130,6 +130,7 @@ export function Dashboard() {
         <Button variant="destructive" disabled={!anyActive} onClick={stopAllDeployments}>Stop deployments</Button>
       </div>
       {error && <div className="my-2 shrink-0 text-sm text-red-400">{error}</div>}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[3fr_2fr] lg:grid-rows-[minmax(0,1fr)] lg:gap-6">
       <ScrollArea className="min-h-0 flex-1">
       {apps.map((app) => (
         <AppCard
@@ -151,6 +152,7 @@ export function Dashboard() {
       ))}
       </ScrollArea>
       <RunHistory names={names} />
+      </div>
       <AlertDialog open={!!pendingStop} onOpenChange={(open) => !open && setPendingStop(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

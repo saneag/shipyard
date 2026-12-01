@@ -43,7 +43,7 @@ export function RunHistory({ names }: { names: Record<string, string> }) {
   if (total === 0) return null;
 
   return (
-    <section className="mt-3 flex max-h-[35vh] min-h-0 shrink-0 flex-col">
+    <section className="flex max-h-[35vh] min-h-0 shrink-0 flex-col lg:max-h-none">
       <h2 className="mb-2 shrink-0 text-lg font-semibold">History</h2>
       <ScrollArea className="min-h-0 flex-1">
       <Table>

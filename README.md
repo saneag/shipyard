@@ -68,7 +68,7 @@ chmod +x ~/bin/start-shipyard
 start-shipyard            # also: restart | status | logs | stop
 ```
 
-The script resets the checkout to `origin/main`, builds, writes `/etc/systemd/system/shipyard.service` and waits for a healthy `/login`.
+The script resets the checkout to `origin/main`, builds with the owner's Node (nvm is supported), writes `/etc/systemd/system/shipyard.service` and waits for a healthy `/login`.
 
 ## Limitations
 

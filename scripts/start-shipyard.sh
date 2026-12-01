@@ -35,10 +35,10 @@ as_owner git -C "$ROOT" fetch --prune origin
 as_owner git -C "$ROOT" checkout --force -B main origin/main
 as_owner git -C "$ROOT" reset --hard origin/main
 
-if ! command -v node >/dev/null; then
-    apt-get install -y nodejs npm
-fi
-(( $(node -p 'process.versions.node.split(".")[0]') >= 20 )) \
+NODE_BIN="$(as_owner bash -lc 'command -v node' || true)"
+[[ -n "$NODE_BIN" ]] || { echo "Node is not installed for $OWNER." >&2; exit 1; }
+NODE_DIR="$(dirname "$NODE_BIN")"
+(( $("$NODE_BIN" -p 'process.versions.node.split(".")[0]') >= 20 )) \
     || { echo "Node 20 or newer is required." >&2; exit 1; }
 
 if ss -ltn "sport = :$PORT" | grep -q LISTEN && ! systemctl is-active --quiet "$UNIT"; then
@@ -46,7 +46,7 @@ if ss -ltn "sport = :$PORT" | grep -q LISTEN && ! systemctl is-active --quiet "$
     exit 1
 fi
 
-as_owner bash -c 'cd "$1" && npm ci && npm run build' _ "$ROOT"
+as_owner env "PATH=$NODE_DIR:$PATH" bash -c 'cd "$1" && npm ci && npm run build' _ "$ROOT"
 
 cat > "$UNIT_FILE" <<EOF
 [Unit]
@@ -56,7 +56,8 @@ After=network.target
 [Service]
 User=$OWNER
 WorkingDirectory=$ROOT
-ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -p $PORT -H 127.0.0.1
+Environment=PATH=$NODE_DIR:/usr/local/bin:/usr/bin:/bin
+ExecStart=$NODE_BIN node_modules/next/dist/bin/next start -p $PORT -H 127.0.0.1
 Restart=on-failure
 
 [Install]

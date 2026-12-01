@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppCard, type AppInfo } from "./AppCard";
 import { RunHistory } from "./RunHistory";
 
@@ -80,18 +80,30 @@ export function Dashboard() {
       return errors.find(Boolean) ?? null;
     });
 
+  const selectable = apps.filter((a) => !a.activeRun);
+  const selectedCount = selectable.filter((a) => selected.has(a.id)).length;
+  const allSelected = selectable.length > 0 && selectedCount === selectable.length;
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selectedCount > 0 && !allSelected;
+    }
+  }, [selectedCount, allSelected]);
+
   const anyActive = apps.some((a) => a.activeRun);
   const names = Object.fromEntries(apps.map((a) => [a.id, a.name]));
 
   return (
     <>
       <div className="toolbar">
-        <button
-          onClick={() => setSelected(new Set(apps.filter((a) => !a.activeRun).map((a) => a.id)))}
-        >
-          Select all
-        </button>
-        <button onClick={() => setSelected(new Set())}>Clear</button>
+        <input
+          ref={selectAllRef}
+          type="checkbox"
+          aria-label="Select all"
+          checked={allSelected}
+          disabled={selectable.length === 0}
+          onChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))}
+        />
         <select aria-label="Run mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
           <option value="sequence">Sequence</option>
           <option value="parallel">Parallel</option>

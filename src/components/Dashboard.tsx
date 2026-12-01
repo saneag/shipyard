@@ -11,8 +11,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { arrangeApps } from "@/lib/app-list";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
@@ -32,6 +34,7 @@ export function Dashboard() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<"parallel" | "sequence">("sequence");
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [pendingStop, setPendingStop] = useState<{ ids: string[]; label: string } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -84,7 +87,8 @@ export function Dashboard() {
     });
   };
 
-  const chosenApps = apps.filter((a) => selected.has(a.id));
+  const { showSearch, visible: visibleApps } = arrangeApps(apps, query);
+  const chosenApps = visibleApps.filter((a) => selected.has(a.id));
   const deployable = chosenApps.filter((a) => !a.activeRun);
   const deploying = chosenApps.filter((a) => a.activeRun && !a.selfDeploy);
   const runningSelected = deployable.filter((a) => serviceState(a.version) !== "down" && !a.selfDeploy);
@@ -100,7 +104,7 @@ export function Dashboard() {
       return errors.find(Boolean) ?? null;
     });
 
-  const selectable = apps;
+  const selectable = visibleApps;
   const selectedCount = selectable.filter((a) => selected.has(a.id)).length;
   const allSelected = selectable.length > 0 && selectedCount === selectable.length;
   const selectAllState = allSelected ? true : selectedCount > 0 ? "indeterminate" : false;
@@ -134,7 +138,17 @@ export function Dashboard() {
       </div>
       {error && <div className="my-2 text-sm text-red-400">{error}</div>}
       <div>
-      {apps.map((app) => (
+      {showSearch && (
+        <Input
+          type="search"
+          aria-label="Search apps"
+          placeholder="Search apps"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="mb-3"
+        />
+      )}
+      {visibleApps.map((app) => (
         <AppCard
           key={app.id}
           app={app}

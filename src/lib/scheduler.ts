@@ -49,8 +49,7 @@ export class Scheduler {
       return "cancelled";
     }
     if (run.status === "running") {
-      this.runner.cancel(run.id);
-      return "cancelled";
+      return this.runner.cancel(run.id) ? "cancelled" : "not_active";
     }
     return "not_active";
   }

@@ -1,7 +1,25 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import type { RunStatus } from "./schema";
 import type { Store } from "./store";
+
+// Deployed apps must not inherit Shipyard's own runtime configuration.
+export function scriptEnv(
+  env: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (key === "NODE_ENV" || /^(AUTH_|SHIPYARD_|npm_|NEXT_|__NEXT_)/i.test(key)) continue;
+    out[key] = value;
+  }
+  if (out.PATH) {
+    out.PATH = out.PATH.split(path.delimiter)
+      .filter((p) => !/(^|[\\/])node_modules[\\/]\.bin[\\/]?$/.test(p))
+      .join(path.delimiter);
+  }
+  return out;
+}
 
 type Active = { child: ChildProcess; cancelled: boolean; killTimer?: NodeJS.Timeout };
 
@@ -56,7 +74,7 @@ export class Runner {
 
       let child: ChildProcess;
       try {
-        child = spawn(script, [], { detached: true, stdio: ["ignore", "pipe", "pipe"] });
+        child = spawn(script, [], { detached: true, env: scriptEnv() as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
       } catch (err) {
         finish("failed", null, `Failed to start: ${(err as Error).message}`);
         return;

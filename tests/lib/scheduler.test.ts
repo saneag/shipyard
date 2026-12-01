@@ -30,6 +30,13 @@ beforeEach(() => {
 });
 
 describe("Scheduler", () => {
+  it("reports not_active for a running row the runner does not know", () => {
+    setup((o) => [app("a", `echo a >> ${o}`)]);
+    const run = store.createRun({ appId: "a", batchId: store.createBatch("parallel"), logDir: path.join(dir, "logs") });
+    store.updateRun(run.id, { status: "running" });
+    expect(scheduler.cancelRun(run.id)).toBe("not_active");
+  });
+
   it("validates input", () => {
     setup((o) => [app("a", `echo a >> ${o}`)]);
     expect(() => scheduler.startBatch([], "parallel")).toThrow(ValidationError);

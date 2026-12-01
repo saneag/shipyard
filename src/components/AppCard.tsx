@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { LogViewer } from "./LogViewer";
 
-export type RunInfo = { id: string; batchId: string; status: string };
+export type RunInfo = { id: string; batchId: string; status: string; startedAt: number | null };
 export type AppInfo = {
   id: string;
   name: string;
@@ -55,7 +55,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStop }: Props) {
               .map(([k, v]) => <span key={k}>{k}: {String(v)}</span>)
           : <span>/version unavailable: {app.version.error}</span>}
       </div>
-      {!app.activeRun && app.lastRun?.status === "cancelled" && (
+      {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (
         <div className="warn">Cancelled, state unknown. Check the version above.</div>
       )}
       {showLogs && current && <LogViewer key={current.id} runId={current.id} />}

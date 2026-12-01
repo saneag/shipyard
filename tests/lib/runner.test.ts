@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb } from "@/lib/db";
-import { Runner } from "@/lib/runner";
+import { Runner, scriptEnv } from "@/lib/runner";
 import { Store } from "@/lib/store";
 import { makeScript, tmpDir, waitFor } from "../helpers";
 
@@ -37,7 +37,39 @@ const alive = (pid: number) => {
 const logHas = (file: string, text: string) =>
   fs.existsSync(file) && fs.readFileSync(file, "utf8").includes(text);
 
+describe("scriptEnv", () => {
+  it("drops Shipyard-specific variables and node_modules/.bin PATH entries", () => {
+    const env = scriptEnv({
+      NODE_ENV: "production",
+      AUTH_SECRET: "s",
+      SHIPYARD_X: "1",
+      npm_lifecycle_event: "start",
+      NEXT_RUNTIME: "nodejs",
+      __NEXT_PRIVATE_X: "1",
+      HOME: "/home/u",
+      PATH: "/app/node_modules/.bin:/usr/bin:/bin:node_modules/.bin",
+    });
+    expect(env).toEqual({ HOME: "/home/u", PATH: "/usr/bin:/bin" });
+  });
+});
+
 describe("Runner", () => {
+  it("does not pass Shipyard's environment to scripts", async () => {
+    const penv = process.env as Record<string, string | undefined>;
+    const saved = { NODE_ENV: penv.NODE_ENV, AUTH_SECRET: penv.AUTH_SECRET };
+    Object.assign(penv, { NODE_ENV: "production", AUTH_SECRET: "x" });
+    try {
+      const run = newRun();
+      await runner.start(run.id, makeScript(dir, "env.sh", 'echo "n=${NODE_ENV-unset} a=${AUTH_SECRET-unset}"'));
+      expect(fs.readFileSync(store.getRun(run.id)!.logPath, "utf8")).toContain("n=unset a=unset");
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete penv[k];
+        else penv[k] = v;
+      }
+    }
+  });
+
   it("captures stdout and stderr and marks success", async () => {
     const run = newRun();
     const script = makeScript(dir, "ok.sh", "echo out; echo err >&2");

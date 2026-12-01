@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   if (denied) return denied;
   const url = new URL(req.url);
   const appId = url.searchParams.get("appId") ?? undefined;
-  const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 200);
+  const limit = Math.max(1, Math.min(200, Math.trunc(Number(url.searchParams.get("limit") ?? 50)) || 50));
   const runs = getServices().store.listRuns({ appId, limit });
   return Response.json({ runs: runs.map(toPublicRun) });
 }

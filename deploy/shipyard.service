@@ -5,7 +5,7 @@ After=network.target
 [Service]
 WorkingDirectory=%h/shipyard
 EnvironmentFile=%h/shipyard/.env
-ExecStart=/usr/bin/npm run start -- -p 3000 -H 127.0.0.1
+ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
 Restart=on-failure
 
 [Install]

@@ -104,7 +104,7 @@ export function Dashboard() {
       return errors.find(Boolean) ?? null;
     });
 
-  const selectable = visibleApps;
+  const selectable = visibleApps.filter((a) => !a.selfDeploy);
   const selectedCount = selectable.filter((a) => selected.has(a.id)).length;
   const allSelected = selectable.length > 0 && selectedCount === selectable.length;
   const selectAllState = allSelected ? true : selectedCount > 0 ? "indeterminate" : false;

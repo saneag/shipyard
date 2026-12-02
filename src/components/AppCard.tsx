@@ -67,11 +67,13 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
     <Card className="mb-3 gap-0 px-4 py-3" data-testid={`app-${app.id}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 font-semibold">
-          <Checkbox
-            aria-label={`Select ${app.name}`}
-            checked={selected}
-            onCheckedChange={(v) => onSelect(v === true)}
-          />
+          {!app.selfDeploy && (
+            <Checkbox
+              aria-label={`Select ${app.name}`}
+              checked={selected}
+              onCheckedChange={(v) => onSelect(v === true)}
+            />
+          )}
           {app.name}
           <Badge className={`text-white ${DEPLOY_COLORS[status] ?? "bg-secondary"}`} data-testid="status" title="Deployment status">
             Deployment: {status}

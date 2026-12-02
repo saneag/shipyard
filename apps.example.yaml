@@ -4,6 +4,7 @@ apps:
     script: ~/bin/deploy-blog.sh
     versionUrl: https://blog.example.com/version
     url: https://blog.example.com
+    repo: your-user/blog
   - id: shipyard
     name: Shipyard
     script: ~/bin/shipyard

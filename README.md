@@ -23,6 +23,8 @@ Shipyard is a small web dashboard for running deploy scripts from `~/bin`. Each 
    cp apps.example.yaml apps.yaml
    ```
 
+   Add `repo: owner/name` to an app to show a Latest badge when its `/version` `commit` matches the head of that public repo.
+
    Set `SHIPYARD_ALLOWED_GITHUB_ID` to your numeric ID, plus the OAuth client ID and secret. Generate `AUTH_SECRET` with `openssl rand -base64 32`.
 
 4. Install and build:

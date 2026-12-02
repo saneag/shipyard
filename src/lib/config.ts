@@ -10,6 +10,7 @@ const AppSchema = z.object({
   script: z.string().min(1),
   versionUrl: z.string().url(),
   url: z.string().url().optional(),
+  repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, "repo must look like owner/name").optional(),
   selfDeploy: z.boolean().optional(),
 });
 const FileSchema = z.object({ apps: z.array(AppSchema).min(1) });

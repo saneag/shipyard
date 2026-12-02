@@ -25,6 +25,7 @@ export type AppInfo = {
   name: string;
   url: string | null;
   selfDeploy: boolean;
+  isLatest: boolean;
   version: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
   activeRun: RunInfo | null;
   lastRun: RunInfo | null;
@@ -77,6 +78,11 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           <Badge className={`text-white ${SERVICE_COLORS[service]}`} data-testid="service-status" title="Service status">
             Service: {service}
           </Badge>
+          {app.isLatest && (
+            <Badge className="bg-sky-700 text-white" title="Deployed commit matches the repository">
+              Latest
+            </Badge>
+          )}
         </label>
         <div className="flex flex-wrap items-center gap-2">
           {(app.activeRun || logsRunId) && (

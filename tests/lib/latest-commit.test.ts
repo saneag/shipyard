@@ -18,3 +18,19 @@ describe("isLatestCommit", () => {
     expect(await isLatestCommit("o/fail", undefined)).toBe(false);
   });
 });
+
+describe("isLatestCommit rate limiting", () => {
+  it("reuses the known head when a refresh is answered with 304", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(FULL, { headers: { etag: '"e1"' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 304 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await isLatestCommit("o/etag", "a58a6e9")).toBe(true);
+    vi.advanceTimersByTime(61_000);
+    expect(await isLatestCommit("o/etag", "a58a6e9")).toBe(true);
+    expect(fetchMock.mock.calls[1][1].headers["If-None-Match"]).toBe('"e1"');
+    vi.useRealTimers();
+  });
+});

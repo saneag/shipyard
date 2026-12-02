@@ -1,6 +1,8 @@
 import { signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
 
+export const dynamic = "force-dynamic";
+
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen place-content-center justify-items-center gap-4">

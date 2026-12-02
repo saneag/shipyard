@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, GitBranch, History } from "lucide-react";
+import { ExternalLink, GitBranch, History, MoreVertical } from "lucide-react";
 import { AppHistory } from "@/components/AppHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ConsoleIcon } from "./ConsoleIcon";
 import { LogViewer } from "./LogViewer";
 
@@ -101,27 +102,34 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               <Button onClick={onDeploy}>Deploy</Button>
             </>
           )}
-          {app.url && (
-            <Button asChild variant="outline" size="icon" title="Open the app in a new window">
-              <a href={app.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${app.name}`}>
-                <ExternalLink />
-              </a>
-            </Button>
+          {(app.url || app.repos.length > 0) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" title="More" aria-label={`${app.name} more actions`}>
+                  <MoreVertical />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {app.url && (
+                  <DropdownMenuItem asChild>
+                    <a href={app.url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink />
+                      Open app
+                    </a>
+                  </DropdownMenuItem>
+                )}
+                {app.repos.length > 0 && <DropdownMenuLabel>GitHub</DropdownMenuLabel>}
+                {app.repos.map((repo) => (
+                  <DropdownMenuItem key={repo.url} asChild>
+                    <a href={repo.url} target="_blank" rel="noopener noreferrer">
+                      <GitBranch />
+                      {repo.name}
+                    </a>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-          {app.repos.map((repo) => (
-            <Button
-              key={repo.url}
-              asChild
-              variant="outline"
-              size={app.repos.length > 1 ? "default" : "icon"}
-              title={`Open ${repo.name} on GitHub`}
-            >
-              <a href={repo.url} target="_blank" rel="noopener noreferrer" aria-label={`${repo.name} on GitHub`}>
-                <GitBranch />
-                {app.repos.length > 1 && repo.name}
-              </a>
-            </Button>
-          ))}
           {current && (
             <Button
               variant="outline"

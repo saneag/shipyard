@@ -51,9 +51,10 @@ test("runs selected apps in sequence", async ({ page }) => {
 
 test("shows an open-app link only for apps with a url", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByTestId("app-fast-a").getByRole("link", { name: "Open Fast A" });
-  await expect(link).toHaveAttribute("target", "_blank");
-  await expect(page.getByTestId("app-fast-b").getByRole("link", { name: "Open Fast B" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Fast A more actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Open app" })).toHaveAttribute("target", "_blank");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Fast B more actions" })).toHaveCount(0);
 });
 
 test("stops a running deploy", async ({ page }) => {

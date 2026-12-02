@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ServerStats } from "./ServerStats";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
 async function post(url: string, body?: unknown): Promise<string | null> {
@@ -135,6 +136,9 @@ export function Dashboard() {
         {deploying.length > 0 && (
           <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
         )}
+        <div className="ml-auto">
+          <ServerStats />
+        </div>
       </div>
       {error && <div className="my-2 text-sm text-red-400">{error}</div>}
       <div>

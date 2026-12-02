@@ -63,8 +63,8 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
 
   return (
     <Card className="mb-3 gap-0 px-4 py-3" data-testid={`app-${app.id}`}>
-      <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2.5 font-semibold">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 font-semibold">
           <Checkbox
             aria-label={`Select ${app.name}`}
             checked={selected}
@@ -78,7 +78,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
             Service: {service}
           </Badge>
         </label>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(app.activeRun || logsRunId) && (
             <Button
               variant="outline"
@@ -120,7 +120,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           )}
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap gap-3.5 text-sm text-muted-foreground">
+      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 break-words text-sm text-muted-foreground">
         {app.version.ok
           ? Object.entries(app.version.data)
               .filter(([, v]) => typeof v !== "object")

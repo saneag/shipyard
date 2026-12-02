@@ -32,7 +32,8 @@ test("shows the log only while a deploy is running", async ({ page }) => {
   await expect(card.locator("pre")).toContainText("slow started");
   await card.getByRole("button", { name: "Stop deployment" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: cancelled", { timeout: 15_000 });
-  await expect(card.getByRole("button", { name: "Logs" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Logs", exact: true })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Close logs" })).toBeVisible();
 });
 
 test("runs selected apps in sequence", async ({ page }) => {

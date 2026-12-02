@@ -6,6 +6,7 @@ const env = {
   AUTH_TRUST_HOST: "true",
   AUTH_GITHUB_ID: "x",
   AUTH_GITHUB_SECRET: "x",
+  SHIPYARD_ALLOWED_GITHUB_ID: "1",
   SHIPYARD_ALLOWED_GITHUB_LOGIN: "e2e-user",
   SHIPYARD_CONFIG: "tests/e2e/fixtures/apps.yaml",
   SHIPYARD_BIN_DIR: "tests/e2e/fixtures/bin",

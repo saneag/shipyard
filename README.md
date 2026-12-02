@@ -23,7 +23,7 @@ Shipyard is a small web dashboard for running deploy scripts from `~/bin`. Each 
    cp apps.example.yaml apps.yaml
    ```
 
-   Add `repo: owner/name` to an app to show a Latest badge when its `/version` `commit` matches the head of that public repo. GitHub allows only 60 anonymous requests per hour per IP, so set `SHIPYARD_GITHUB_TOKEN` (any token, no scopes needed) if the badge disappears.
+   Add `repo: owner/name` (or a list of them) to an app to show links to its GitHub repositories on the card.
 
    Set `SHIPYARD_ALLOWED_GITHUB_ID` to your numeric ID, plus the OAuth client ID and secret. Generate `AUTH_SECRET` with `openssl rand -base64 32`.
 

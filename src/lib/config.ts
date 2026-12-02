@@ -4,13 +4,15 @@ import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 
+const RepoSchema = z.string().regex(/^[\w.-]+\/[\w.-]+$/, "repo must look like owner/name");
+
 const AppSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/, "id must be lowercase letters, digits, dashes"),
   name: z.string().min(1),
   script: z.string().min(1),
   versionUrl: z.string().url(),
   url: z.string().url().optional(),
-  repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/, "repo must look like owner/name").optional(),
+  repo: z.union([RepoSchema, z.array(RepoSchema).min(1)]).optional(),
   selfDeploy: z.boolean().optional(),
 });
 const FileSchema = z.object({ apps: z.array(AppSchema).min(1) });

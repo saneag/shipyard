@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, History } from "lucide-react";
+import { ExternalLink, GitBranch, History } from "lucide-react";
 import { AppHistory } from "@/components/AppHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export type AppInfo = {
   name: string;
   url: string | null;
   selfDeploy: boolean;
-  isLatest: boolean;
+  repos: { name: string; url: string }[];
   version: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
   activeRun: RunInfo | null;
   lastRun: RunInfo | null;
@@ -78,11 +78,6 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
           <Badge className={`text-white ${SERVICE_COLORS[service]}`} data-testid="service-status" title="Service status">
             Service: {service}
           </Badge>
-          {app.isLatest && (
-            <Badge className="bg-sky-700 text-white" title="Deployed commit matches the repository">
-              Latest
-            </Badge>
-          )}
         </label>
         <div className="flex flex-wrap items-center gap-2">
           {(app.activeRun || logsRunId) && (
@@ -113,6 +108,20 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               </a>
             </Button>
           )}
+          {app.repos.map((repo) => (
+            <Button
+              key={repo.url}
+              asChild
+              variant="outline"
+              size={app.repos.length > 1 ? "default" : "icon"}
+              title={`Open ${repo.name} on GitHub`}
+            >
+              <a href={repo.url} target="_blank" rel="noopener noreferrer" aria-label={`${repo.name} on GitHub`}>
+                <GitBranch />
+                {app.repos.length > 1 && repo.name}
+              </a>
+            </Button>
+          ))}
           {current && (
             <Button
               variant="outline"

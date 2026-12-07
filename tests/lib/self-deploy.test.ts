@@ -50,6 +50,14 @@ describe("settleSelfDeploy", () => {
     expect(store.getRun(run.id)?.status).toBe("failed");
   });
 
+  it("never fails a queued run that has not started its job yet", () => {
+    const run = store.createRun({ appId: "shipyard", batchId: store.createBatch("sequence"), logDir: dir });
+    const seen = new Map<string, number>();
+    expect(settleSelfDeploy(store, run, dir, () => false, 600_000, seen)).toBe(false);
+    expect(settleSelfDeploy(store, run, dir, () => false, 700_000, seen)).toBe(false);
+    expect(store.getRun(run.id)?.status).toBe("queued");
+  });
+
   it("ignores a malformed result file", () => {
     const run = activeRun(1_000);
     fs.writeFileSync(path.join(dir, `${run.id}.result`), "not json");

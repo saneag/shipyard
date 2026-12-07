@@ -45,6 +45,8 @@ export function settleSelfDeploy(
   now: number = Date.now(),
   inactiveSince: Map<string, number> = new Map(),
 ): boolean {
+  // A queued run has no deploy job yet, so a missing job is not a failure.
+  if (run.status !== "running") return false;
   if (applyResultFile(store, run, logDir, now)) return true;
   if (isUnitActive(selfDeployUnit(run.id))) {
     inactiveSince.delete(run.id);

@@ -8,6 +8,7 @@ that Shipyard reads back (the service restarts during a deploy, so it cannot tra
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import pwd
@@ -173,7 +174,12 @@ def write_unit(node):
     run(['systemctl', 'daemon-reload'])
 
 
-def build_release(release, node, commit):
+def dependency_key(release, node):
+    lock = hashlib.sha256((release / 'package-lock.json').read_bytes()).hexdigest()
+    return f'{lock} {subprocess.check_output([node, "--version"], text=True).strip()}'
+
+
+def build_release(release, node, commit, previous=None):
     release.mkdir(parents=True)
     shutil.chown(release, owner_name(), owner_name())
     archive = subprocess.Popen(as_owner('git', '-C', str(ROOT), 'archive', 'origin/main'), stdout=subprocess.PIPE)
@@ -182,10 +188,22 @@ def build_release(release, node, commit):
         raise DeployError('git archive failed')
     for name in ('.env', 'apps.yaml', 'data'):
         (release / name).symlink_to(ROOT / name)
-    build_env = {**os.environ, 'PATH': f'{Path(node).parent}:{os.environ.get("PATH", "")}',
-                 'GIT_COMMIT': commit, 'BUILT_AT': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
-    run(as_owner('env', f'PATH={build_env["PATH"]}', f'GIT_COMMIT={commit}', f'BUILT_AT={build_env["BUILT_AT"]}',
-                 'bash', '-c', 'npm ci && npm run build'), cwd=release)
+    env = ['env', f'PATH={Path(node).parent}:{os.environ.get("PATH", "")}', f'GIT_COMMIT={commit}',
+           f'BUILT_AT={time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}']
+    key = dependency_key(release, node)
+    marker = Path('node_modules') / '.shipyard-deps-key'
+    # An unchanged lockfile and Node version make the old install valid; hard links keep the copy cheap.
+    if previous and (previous / marker).is_file() and (previous / marker).read_text() == key:
+        say('Reusing installed dependencies')
+        run(as_owner('cp', '-al', str(previous / 'node_modules'), str(release / 'node_modules')))
+    else:
+        run(as_owner(*env, 'npm', 'ci'), cwd=release)
+        (release / marker).write_text(key)
+        shutil.chown(release / marker, owner_name(), owner_name())
+    if previous and (previous / '.next' / 'cache').is_dir():
+        run(as_owner('mkdir', '-p', str(release / '.next')))
+        run(as_owner('cp', '-a', str(previous / '.next' / 'cache'), str(release / '.next' / 'cache')))
+    run(as_owner(*env, 'npm', 'run', 'build'), cwd=release)
 
 
 def smoke_test(release, node):
@@ -254,7 +272,7 @@ def deploy():
     switched = False
     try:
         say(f'Building {commit} in {release.name}')
-        build_release(release, node, commit)
+        build_release(release, node, commit, previous)
         say('Smoke-testing the new version')
         smoke_test(release, node)
         say('Switching')

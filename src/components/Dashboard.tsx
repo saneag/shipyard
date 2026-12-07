@@ -66,7 +66,7 @@ export function Dashboard() {
   };
 
   const deploy = (id: string) =>
-    act(() => post("/api/batches", { appIds: [id], mode: "parallel" }));
+    act(() => post("/api/batches", { appIds: [id], mode }));
 
   const runSelected = () =>
     act(async () => {
@@ -166,6 +166,7 @@ export function Dashboard() {
             })
           }
           onDeploy={() => deploy(app.id)}
+          queueDeploy={mode === "sequence"}
           onStopService={() => stopService([app.id], app.name)}
           onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
         />

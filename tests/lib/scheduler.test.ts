@@ -119,6 +119,43 @@ describe("Scheduler", () => {
     expect(fs.readFileSync(order, "utf8").trim().split("\n")).toEqual(["a-start", "a-end", "b-start", "b-end"]);
   });
 
+  it("queues a sequence batch behind a running deploy from another batch", async () => {
+    setup((o) => [
+      app("a", `echo a-start >> ${o}; sleep 0.5; echo a-end >> ${o}`),
+      app("b", `echo b-start >> ${o}`),
+      app("c", `echo c-start >> ${o}`),
+    ]);
+    const first = scheduler.startBatch(["a"], "parallel");
+    await waitFor(() => fs.existsSync(order));
+    const second = scheduler.startBatch(["b"], "sequence");
+    const third = scheduler.startBatch(["c"], "sequence");
+    expect(statuses(second.batchId)).toEqual(["b:queued"]);
+    await Promise.all([first.done, second.done, third.done]);
+    expect(fs.readFileSync(order, "utf8").trim().split("\n")).toEqual(["a-start", "a-end", "b-start", "c-start"]);
+  });
+
+  it("starts a parallel batch immediately even while a deploy is running", async () => {
+    setup((o) => [app("a", `echo a >> ${o}; sleep 0.5`), app("b", "true")]);
+    const first = scheduler.startBatch(["a"], "parallel");
+    await waitFor(() => fs.existsSync(order));
+    const second = scheduler.startBatch(["b"], "parallel");
+    await second.done;
+    expect(statuses(second.batchId)).toEqual(["b:success"]);
+    expect(store.getRun(first.runIds[0])?.status).toBe("running");
+    await first.done;
+  });
+
+  it("skips a queued sequence batch that was cancelled while waiting", async () => {
+    setup((o) => [app("a", `echo a >> ${o}; sleep 0.5`), app("b", `echo b >> ${o}`)]);
+    const first = scheduler.startBatch(["a"], "parallel");
+    await waitFor(() => fs.existsSync(order));
+    const second = scheduler.startBatch(["b"], "sequence");
+    scheduler.cancelBatch(second.batchId);
+    await Promise.all([first.done, second.done]);
+    expect(statuses(second.batchId)).toEqual(["b:cancelled"]);
+    expect(fs.readFileSync(order, "utf8").trim()).toBe("a");
+  });
+
   it("stops a sequence after a failure and cancels the rest", async () => {
     setup((o) => [app("a", "exit 1"), app("b", `echo b >> ${o}`)]);
     const { batchId, done } = scheduler.startBatch(["a", "b"], "sequence");

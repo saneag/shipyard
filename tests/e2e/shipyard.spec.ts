@@ -26,7 +26,7 @@ test("shows the log only while a deploy is running", async ({ page }) => {
   await page.goto("/");
   const card = page.getByTestId("app-slow");
   await expect(card.getByRole("button", { name: "Logs" })).toHaveCount(0);
-  await card.getByRole("button", { name: "Deploy" }).click();
+  await card.getByRole("button", { name: "Add to queue" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: running", { timeout: 10_000 });
   await card.getByRole("button", { name: "Logs" }).click();
   await expect(card.locator("pre")).toContainText("slow started");
@@ -61,7 +61,7 @@ test("shows an open-app link only for apps with a url", async ({ page }) => {
 test("stops a running deploy", async ({ page }) => {
   await page.goto("/");
   const card = page.getByTestId("app-slow");
-  await card.getByRole("button", { name: "Deploy" }).click();
+  await card.getByRole("button", { name: "Add to queue" }).click();
   await expect(card.getByTestId("status")).toHaveText("Deployment: running", { timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Stop deployments" })).toHaveCount(0);
   await card.getByLabel("Select Slow").check();

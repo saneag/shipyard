@@ -11,8 +11,11 @@ export type BatchAction = "deploy" | "stop";
 
 export class ConflictError extends Error {}
 
+const QUEUE_POLL_MS = 250;
+
 export class Scheduler {
   private inactiveSince = new Map<string, number>();
+  private sequenceTail: Promise<void> = Promise.resolve();
 
   constructor(
     private store: Store,
@@ -48,7 +51,9 @@ export class Scheduler {
     );
     const args = action === "stop" ? ["stop"] : [];
     const execution =
-      mode === "parallel" ? this.runParallel(configs, runs, args) : this.runSequence(batchId, configs, runs, args);
+      mode === "parallel"
+        ? this.runParallel(configs, runs, args)
+        : this.enqueueSequence(batchId, () => this.runSequence(batchId, configs, runs, args));
     const done = execution.catch((err) => console.error("Batch failed", err));
     return { batchId, runIds: runs.map((r) => r.id), done };
   }
@@ -86,6 +91,23 @@ export class Scheduler {
       if (run.status === "running") this.runner.cancel(run.id);
     }
     return "cancelled";
+  }
+
+  // Sequence batches run FIFO, and only once no run from another batch is running.
+  private enqueueSequence(batchId: string, task: () => Promise<void>): Promise<void> {
+    const result = this.sequenceTail.then(async () => {
+      await this.untilIdle(batchId);
+      await task();
+    });
+    this.sequenceTail = result.catch(() => {});
+    return result;
+  }
+
+  private async untilIdle(batchId: string): Promise<void> {
+    while (this.store.listActiveRuns().some((r) => r.batchId !== batchId && r.status === "running")) {
+      if (!this.store.listBatchRuns(batchId).some((r) => r.status === "queued")) return;
+      await new Promise((resolve) => setTimeout(resolve, QUEUE_POLL_MS));
+    }
   }
 
   private async runParallel(configs: AppConfig[], runs: Run[], args: string[]): Promise<void> {

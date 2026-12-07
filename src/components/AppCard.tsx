@@ -37,6 +37,7 @@ type Props = {
   selected: boolean;
   onSelect: (checked: boolean) => void;
   onDeploy: () => void;
+  queueDeploy?: boolean;
   onStopService: () => void;
   onStopDeployment: (runId: string) => void;
 };
@@ -56,7 +57,7 @@ export function serviceState(version: AppInfo["version"]): "up" | "error" | "dow
   return /^HTTP |^Unexpected/.test(version.error) ? "error" : "down";
 }
 
-export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onStopDeployment }: Props) {
+export function AppCard({ app, selected, onSelect, onDeploy, queueDeploy, onStopService, onStopDeployment }: Props) {
   const [logsRunId, setLogsRunId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const current = app.activeRun ?? app.lastRun;
@@ -101,7 +102,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, onStopService, onSt
               {service !== "down" && !app.selfDeploy && (
                 <Button variant="destructive" onClick={onStopService}>Stop service</Button>
               )}
-              <Button onClick={onDeploy}>Deploy</Button>
+              <Button onClick={onDeploy}>{queueDeploy ? "Add to queue" : "Deploy"}</Button>
             </>
           )}
           {(app.url || app.repos.length > 0) && (

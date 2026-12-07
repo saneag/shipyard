@@ -48,6 +48,25 @@ describe("createNotifier", () => {
 });
 
 describe("buildMessage", () => {
+  it("renders an escaped HTML version with link, logo and preheader", () => {
+    const run = failedRun(1);
+    fs.writeFileSync(run.logPath, "<script>alert(1)</script>\n");
+    const mail = buildMessage({ run, appName: "A & <b>", action: "deploy" }, "https://s.example.com/");
+    expect(mail.html).toContain('href="https://s.example.com"');
+    expect(mail.html).toContain("https://s.example.com/logo.png");
+    expect(mail.html).toContain("display:none;max-height:0");
+    expect(mail.html).toContain("A &amp; &lt;b&gt;");
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.text).toContain("<script>alert(1)</script>");
+    expect(mail.text).toContain("https://s.example.com");
+  });
+
+  it("omits the button and logo without a base URL", () => {
+    const mail = buildMessage({ run: failedRun(1), appName: "A", action: "deploy" }, undefined);
+    expect(mail.html).not.toContain("logo.png");
+    expect(mail.html).not.toContain("Open Shipyard");
+  });
+
   it("labels stop failures", () => {
     expect(buildMessage({ run: failedRun(1), appName: "A", action: "stop" }, undefined).subject).toBe(
       "Shipyard: stop failed for A",

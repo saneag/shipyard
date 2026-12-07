@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { createTransport, type Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { renderActionEmail } from "./email-template";
 import type { Run } from "./schema";
 
 export type FailedRun = { run: Run; appName: string; action: "deploy" | "stop" };
@@ -19,10 +20,23 @@ export function readLogTail(logPath: string, lines = LOG_LINES): string {
 export function buildMessage({ run, appName, action }: FailedRun, baseUrl: string | undefined) {
   const verb = action === "stop" ? "Stop" : "Deploy";
   const exit = run.exitCode === null ? "no exit code" : `exit code ${run.exitCode}`;
-  const link = baseUrl ? `\n\nOpen Shipyard: ${baseUrl.replace(/\/+$/, "")}` : "";
+  const root = baseUrl?.replace(/\/+$/, "");
+  const link = root ? `\n\nOpen Shipyard: ${root}` : "";
+  const tail = readLogTail(run.logPath);
+  const subject = `Shipyard: ${verb.toLowerCase()} failed for ${appName}`;
   return {
-    subject: `Shipyard: ${verb.toLowerCase()} failed for ${appName}`,
-    text: `${verb} of ${appName} failed (${exit}).\n\nLast log lines:\n${readLogTail(run.logPath)}${link}`,
+    subject,
+    text: `${verb} of ${appName} failed (${exit}).\n\nLast log lines:\n${tail}${link}`,
+    html: renderActionEmail({
+      preheader: `${verb} of ${appName} failed (${exit}).`,
+      heading: `${verb} failed for ${appName}`,
+      paragraphs: [`${verb} of ${appName} failed (${exit}). Last log lines:`],
+      details: tail,
+      buttonLabel: root ? "Open Shipyard" : undefined,
+      url: root,
+      footnote: "You receive this because failure emails are enabled for this Shipyard instance.",
+      webUrl: root,
+    }),
   };
 }
 

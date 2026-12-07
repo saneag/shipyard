@@ -26,4 +26,9 @@ export const runs = sqliteTable("runs", {
   createdAt: integer("created_at").notNull(),
 });
 
+export const authState = sqliteTable("auth_state", {
+  id: integer("id").primaryKey(),
+  sessionsValidAfter: integer("sessions_valid_after").notNull(),
+});
+
 export type Run = typeof runs.$inferSelect;

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { isAllowedGithubUser } from "./allowlist";
 import { isSameOrigin } from "./origin";
+import { isSessionRevoked } from "./session-revocation";
 import { RateLimiter } from "./rate-limit";
 
 const g = globalThis as unknown as { __shipyardLimiter?: RateLimiter };
@@ -8,8 +9,8 @@ const limiter = (g.__shipyardLimiter ??= new RateLimiter(600, 60_000));
 
 export async function guardRequest(req: Request): Promise<Response | null> {
   const session = await auth();
-  const user = session?.user as { id?: string; login?: string } | undefined;
-  if (!user || !isAllowedGithubUser(user)) {
+  const user = session?.user as { id?: string; login?: string; issuedAt?: number } | undefined;
+  if (!user || !isAllowedGithubUser(user) || isSessionRevoked(user.issuedAt)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (req.method !== "GET" && req.method !== "HEAD") {

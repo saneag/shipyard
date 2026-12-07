@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { and, asc, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import type { Db } from "./db";
-import { batches, runs, type BatchMode, type Run } from "./schema";
+import { authState, batches, runs, type BatchMode, type Run } from "./schema";
 
 export type { Run } from "./schema";
 
@@ -15,6 +15,18 @@ export class Store {
     const id = randomUUID();
     this.db.insert(batches).values({ id, mode, createdAt: Date.now() }).run();
     return id;
+  }
+
+  sessionsValidAfter(): number {
+    return this.db.select().from(authState).get()?.sessionsValidAfter ?? 0;
+  }
+
+  revokeSessions(now = Date.now()): void {
+    this.db
+      .insert(authState)
+      .values({ id: 1, sessionsValidAfter: now })
+      .onConflictDoUpdate({ target: authState.id, set: { sessionsValidAfter: now } })
+      .run();
   }
 
   getBatch(id: string) {

@@ -13,15 +13,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         login: profile?.login as string | undefined,
       });
     },
-    jwt({ token, profile }) {
+    jwt({ token, profile, account }) {
       if (profile) {
+        token.issuedAt = Date.now();
+        token.accessToken = account?.access_token;
         token.githubId = String(profile.id);
         token.login = profile.login;
       }
       return token;
     },
     session({ session, token }) {
-      Object.assign(session.user, { id: token.githubId, login: token.login });
+      Object.assign(session.user, { id: token.githubId, login: token.login, issuedAt: token.issuedAt });
       return session;
     },
   },

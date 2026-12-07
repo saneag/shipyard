@@ -24,6 +24,10 @@ export function openDb(file: string) {
     );
     CREATE INDEX IF NOT EXISTS runs_app_idx ON runs (app_id);
     CREATE INDEX IF NOT EXISTS runs_batch_idx ON runs (batch_id);
+    CREATE TABLE IF NOT EXISTS auth_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      sessions_valid_after INTEGER NOT NULL
+    );
   `);
   return drizzle(sqlite, { schema });
 }

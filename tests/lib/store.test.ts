@@ -8,6 +8,13 @@ beforeEach(() => {
 });
 
 describe("Store", () => {
+  it("tracks the session revocation cutoff", () => {
+    expect(store.sessionsValidAfter()).toBe(0);
+    store.revokeSessions(100);
+    store.revokeSessions(200);
+    expect(store.sessionsValidAfter()).toBe(200);
+  });
+
   it("creates a queued run with a log path", () => {
     const batchId = store.createBatch("parallel");
     const run = store.createRun({ appId: "blog", batchId, logDir: "/tmp/logs" });

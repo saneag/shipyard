@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,10 +39,25 @@ export function Dashboard() {
   const [query, setQuery] = useState("");
   const [pendingStop, setPendingStop] = useState<{ ids: string[]; label: string } | null>(null);
 
+  const selfDeployRun = useRef<string | null>(null);
+
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/apps");
-      if (res.ok) setApps((await res.json()).apps);
+      if (!res.ok) return;
+      const next: AppInfo[] = (await res.json()).apps;
+      // Shipyard restarts itself on deploy, so the open page runs the old UI until it is reloaded.
+      const self = next.find((a) => a.selfDeploy);
+      if (self?.activeRun) selfDeployRun.current = self.activeRun.id;
+      else if (selfDeployRun.current && self?.lastRun?.id === selfDeployRun.current) {
+        const succeeded = self.lastRun.status === "success";
+        selfDeployRun.current = null;
+        if (succeeded) {
+          window.location.reload();
+          return;
+        }
+      }
+      setApps(next);
     } catch {
       // network error, retry on the next poll
     }

@@ -50,8 +50,9 @@ export class Scheduler {
       this.store.createRun({ appId: a.id, batchId, logDir: this.logDir }),
     );
     const args = action === "stop" ? ["stop"] : [];
+    // Shipyard restarts its own service, which kills running deploys, so it always waits for them.
     const execution =
-      mode === "parallel"
+      mode === "parallel" && !configs.some((a) => a.selfDeploy)
         ? this.runParallel(configs, runs, args)
         : this.enqueueSequence(batchId, () => this.runSequence(batchId, configs, runs, args));
     const done = execution.catch((err) => console.error("Batch failed", err));

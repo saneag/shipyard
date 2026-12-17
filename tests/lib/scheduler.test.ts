@@ -76,12 +76,15 @@ describe("Scheduler", () => {
     const shipyard = { ...app("shipyard", "true"), selfDeploy: true };
     store = new Store(openDb(":memory:"));
     const notify = vi.fn();
-    const runner = { start: vi.fn(), startDetached: vi.fn().mockResolvedValue(undefined), isActive: () => false };
+    const runner = {
+      start: vi.fn(),
+      startDetached: vi.fn(async (id: string) => store.updateRun(id, { status: "running", startedAt: Date.now() })),
+      isActive: () => false,
+    };
     scheduler = new Scheduler(store, runner as unknown as Runner, [shipyard], path.join(dir, "logs"), notify);
     const { runIds, done } = scheduler.startBatch(["shipyard"], "parallel");
     await done;
-    expect(store.getRun(runIds[0])?.status).toBe("queued");
-    store.updateRun(runIds[0], { status: "running", startedAt: Date.now() });
+    expect(store.getRun(runIds[0])?.status).toBe("running");
     fs.writeFileSync(path.join(dir, "logs", `${runIds[0]}.result`), JSON.stringify({ status: "failed", exitCode: 1 }));
     scheduler.reconcile();
     expect(store.getRun(runIds[0])?.status).toBe("failed");
@@ -143,6 +146,23 @@ describe("Scheduler", () => {
     expect(statuses(second.batchId)).toEqual(["b:success"]);
     expect(store.getRun(first.runIds[0])?.status).toBe("running");
     await first.done;
+  });
+
+  it("makes a parallel Shipyard deploy wait for running deploys", async () => {
+    const shipyard = { ...app("shipyard", "true"), selfDeploy: true };
+    setup((o) => [app("a", `echo a-start >> ${o}; sleep 0.5; echo a-end >> ${o}`)]);
+    const startDetached = vi.fn(async () => {
+      fs.appendFileSync(order, "shipyard\n");
+    });
+    const runner = new Runner(store, 300);
+    runner.startDetached = startDetached;
+    scheduler = new Scheduler(store, runner, [app("a", `echo a-start >> ${order}; sleep 0.5; echo a-end >> ${order}`), shipyard], path.join(dir, "logs"));
+    const first = scheduler.startBatch(["a"], "parallel");
+    await waitFor(() => fs.existsSync(order));
+    const second = scheduler.startBatch(["shipyard"], "parallel");
+    expect(statuses(second.batchId)).toEqual(["shipyard:queued"]);
+    await Promise.all([first.done, second.done]);
+    expect(fs.readFileSync(order, "utf8").trim().split("\n")).toEqual(["a-start", "a-end", "shipyard"]);
   });
 
   it("skips a queued sequence batch that was cancelled while waiting", async () => {

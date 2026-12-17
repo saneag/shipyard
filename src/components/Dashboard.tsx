@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ServerStats } from "./ServerStats";
+import { DockerControl } from "./DockerControl";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
 async function post(url: string, body?: unknown): Promise<string | null> {
@@ -136,7 +137,8 @@ export function Dashboard() {
         {deploying.length > 0 && (
           <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center gap-4">
+          <DockerControl />
           <ServerStats />
         </div>
       </div>

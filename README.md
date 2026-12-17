@@ -77,3 +77,9 @@ A deploy builds the new version in `~/shipyard/releases/<commit>-<time>` while t
 Add Shipyard to `apps.yaml` with `selfDeploy: true`, script `~/bin/shipyard` and `versionUrl: http://127.0.0.1:5010/api/version`. Its Deploy button starts the launcher as a separate systemd unit (`shipyard-deploy-<run>`), so the restart does not kill it. Shipyard has no Stop buttons, and it cannot be deployed in the same batch as other apps. The checkout in `~/shipyard` is moved to `origin/main` after a successful deploy, so a changed deploy script is used from the next deploy on.
 
 Run `python3 -m unittest tests/deploy_shipyard_test.py` for the launcher tests.
+
+### Starting Docker from the website
+
+The dashboard shows whether Docker is active and whether the drive at `SHIPYARD_HDD_MOUNT` (default `/srv/hdd`) is mounted. When Docker is inactive a Start Docker button appears; it asks for confirmation and runs `sudo -n systemctl start docker`. Each attempt is appended to `data/docker-control.log`, and a failure sends an email (when `SHIPYARD_SMTP_*` is set). The button is Linux-only and is hidden elsewhere.
+
+The service user needs passwordless sudo for that command (the home server already has it). If the drive is missing, mount it (`sudo mount -a`) before starting Docker, otherwise containers that bind-mount it fail again.

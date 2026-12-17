@@ -41,10 +41,13 @@ export function buildMessage({ run, appName, action }: FailedRun, baseUrl: strin
 }
 
 // Mail is optional: without SHIPYARD_SMTP_HOST, SHIPYARD_SMTP_USER and SHIPYARD_NOTIFY_EMAIL nothing is sent.
-export function createNotifier(
+export type Mail = { subject: string; text: string; html: string };
+export type Mailer = (mail: Mail) => Promise<void>;
+
+export function createMailer(
   env: Record<string, string | undefined> = process.env,
   makeTransport: (options: SMTPTransport.Options) => Pick<Transporter, "sendMail"> = createTransport,
-): Notifier | undefined {
+): Mailer | undefined {
   const host = env.SHIPYARD_SMTP_HOST;
   const user = env.SHIPYARD_SMTP_USER;
   const to = env.SHIPYARD_NOTIFY_EMAIL;
@@ -58,15 +61,20 @@ export function createNotifier(
     auth: { user, pass: env.SHIPYARD_SMTP_PASS },
   });
 
-  return async (event) => {
+  return async (mail) => {
     try {
-      await transport.sendMail({
-        from: env.SHIPYARD_MAIL_FROM || user,
-        to,
-        ...buildMessage(event, env.AUTH_URL),
-      });
+      await transport.sendMail({ from: env.SHIPYARD_MAIL_FROM || user, to, ...mail });
     } catch (err) {
       console.error("Failed to send notification email", err instanceof Error ? err.message : err);
     }
   };
+}
+
+export function createNotifier(
+  env: Record<string, string | undefined> = process.env,
+  makeTransport: (options: SMTPTransport.Options) => Pick<Transporter, "sendMail"> = createTransport,
+): Notifier | undefined {
+  const mailer = createMailer(env, makeTransport);
+  if (!mailer) return undefined;
+  return (event) => mailer(buildMessage(event, env.AUTH_URL));
 }

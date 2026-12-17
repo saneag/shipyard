@@ -70,7 +70,7 @@ export function ServerStats() {
 
   return (
     <>
-      <div className="flex items-center gap-3 text-sm text-muted-foreground tabular-nums" data-testid="stats-strip">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums" data-testid="stats-strip">
         <span>CPU {stats ? `${stats.cpu.percent.toFixed(0)}%` : "…"}</span>
         <span>RAM {stats ? `${stats.memory.percent.toFixed(0)}%` : "…"}</span>
         <span>Disk {stats ? `${stats.disk.activePercent.toFixed(0)}%` : "…"}</span>

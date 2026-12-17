@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,17 +17,20 @@ import type { DockerStatus } from "@/lib/docker-control";
 export function DockerControl() {
   const [status, setStatus] = useState<DockerStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const stopped = useRef(false);
   const [confirming, setConfirming] = useState(false);
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (stopped.current) return;
     try {
       const res = await fetch("/api/docker");
       if (res.ok) {
         setStatus(await res.json());
         setUnavailable(false);
       } else if (res.status === 503) {
+        stopped.current = true;
         setUnavailable(true);
       }
     } catch {
@@ -64,7 +67,7 @@ export function DockerControl() {
 
   return (
     <>
-      <div className="flex items-center gap-3 text-sm text-muted-foreground" data-testid="docker-control">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground" data-testid="docker-control">
         <span className={active ? undefined : "text-red-400"}>Docker {status.docker}</span>
         {status.hdd !== "unknown" && (
           <span className={status.hdd === "mounted" ? undefined : "text-red-400"}>HDD {status.hdd}</span>
@@ -74,7 +77,7 @@ export function DockerControl() {
             {starting ? "Starting…" : "Start Docker"}
           </Button>
         )}
-        {message && <span className="max-w-xs truncate" title={message}>{message}</span>}
+        {message && <span className="max-w-full truncate sm:max-w-xs" title={message}>{message}</span>}
       </div>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

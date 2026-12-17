@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { HouseArrowRight, LogOut } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { Dashboard } from "@/components/Dashboard";
@@ -13,20 +14,23 @@ export default async function Home() {
   if (!isAllowedGithubUser(session?.user) || isSessionRevoked(issuedAt)) redirect("/login");
   return (
     <main className="mx-auto max-w-4xl px-4 py-6">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2.5 text-xl font-semibold">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex shrink-0 items-center gap-2.5 text-xl font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={36} height={36} />
           Shipyard
         </h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <form
             action={async () => {
               "use server";
               await signOut({ redirectTo: "/login" });
             }}
           >
-            <Button type="submit" variant="outline">Sign out</Button>
+            <Button type="submit" variant="outline" title="Sign out" className="max-sm:size-9 max-sm:px-0">
+              <LogOut />
+              <span className="max-sm:sr-only">Sign out</span>
+            </Button>
           </form>
           <form
             action={async () => {
@@ -37,7 +41,10 @@ export default async function Home() {
               await signOut({ redirectTo: "/login" });
             }}
           >
-            <Button type="submit" variant="outline">Sign out of all devices</Button>
+            <Button type="submit" variant="outline" title="Sign out of all devices" className="max-sm:size-9 max-sm:px-0">
+              <HouseArrowRight />
+              <span className="max-sm:sr-only">Sign out of all devices</span>
+            </Button>
           </form>
         </div>
       </header>

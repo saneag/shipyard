@@ -15,7 +15,8 @@ import { arrangeApps } from "@/lib/app-list";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Layers, ListOrdered } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ServerStats } from "./ServerStats";
 import { DockerControl } from "./DockerControl";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
@@ -136,15 +137,29 @@ export function Dashboard() {
           disabled={selectable.length === 0}
           onCheckedChange={() => setSelected(allSelected ? new Set() : new Set(selectable.map((a) => a.id)))}
         />
-        <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
-          <SelectTrigger aria-label="Run mode" className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="sequence">Sequence</SelectItem>
-            <SelectItem value="parallel">Parallel</SelectItem>
-          </SelectContent>
-        </Select>
+        <div role="radiogroup" aria-label="Run mode" className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+          {(
+            [
+              { value: "sequence", label: "Sequence", Icon: ListOrdered },
+              { value: "parallel", label: "Parallel", Icon: Layers },
+            ] as const
+          ).map(({ value, label, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={mode === value}
+              onClick={() => setMode(value)}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                mode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
         {deployable.length > 0 && <Button onClick={runSelected}>Deploy selected</Button>}
         {runningSelected.length > 0 && (
           <Button variant="destructive" onClick={stopSelectedServices}>Stop service</Button>
@@ -152,7 +167,7 @@ export function Dashboard() {
         {deploying.length > 0 && (
           <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-4">
+        <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:w-auto">
           <DockerControl />
           <ServerStats />
         </div>

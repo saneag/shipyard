@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, GitBranch, History, MoreVertical } from "lucide-react";
+import { ExternalLink, GitBranch, History, ListPlus, MoreVertical, Rocket } from "lucide-react";
 import { AppHistory } from "@/components/AppHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,14 @@ export function AppCard({ app, selected, onSelect, onDeploy, queueDeploy, onStop
               {service !== "down" && !app.selfDeploy && (
                 <Button variant="destructive" onClick={onStopService}>Stop service</Button>
               )}
-              <Button onClick={onDeploy}>{queueDeploy ? "Add to queue" : "Deploy"}</Button>
+              <Button
+                onClick={onDeploy}
+                title={queueDeploy ? "Add to queue" : "Deploy"}
+                className="max-sm:size-9 max-sm:px-0"
+              >
+                {queueDeploy ? <ListPlus /> : <Rocket />}
+                <span className="max-sm:sr-only">{queueDeploy ? "Add to queue" : "Deploy"}</span>
+              </Button>
             </>
           )}
           {(app.url || app.repos.length > 0) && (
@@ -150,7 +157,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, queueDeploy, onStop
         {app.version.ok
           ? Object.entries(app.version.data)
               .filter(([, v]) => typeof v !== "object")
-              .map(([k, v]) => <span key={k}>{k}: {formatValue(v)}</span>)
+              .map(([k, v]) => <span key={k} className="min-w-0 break-all">{k}: {formatValue(v)}</span>)
           : <span>/version unavailable: {app.version.error}</span>}
       </div>
       {!app.activeRun && app.lastRun?.status === "cancelled" && app.lastRun.startedAt && (
@@ -158,7 +165,7 @@ export function AppCard({ app, selected, onSelect, onDeploy, queueDeploy, onStop
       )}
       {logsRunId && <LogViewer key={logsRunId} runId={logsRunId} />}
       <Dialog open={showHistory} onOpenChange={setShowHistory}>
-        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-3xl">
+        <DialogContent className="flex max-h-[85vh] flex-col p-4 sm:max-w-3xl sm:p-6">
           <DialogHeader>
             <DialogTitle>{app.name} history</DialogTitle>
             <DialogDescription className="sr-only">Past runs of {app.name}</DialogDescription>

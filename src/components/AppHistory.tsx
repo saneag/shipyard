@@ -53,7 +53,7 @@ export function AppHistory({ appId }: { appId: string }) {
           {runs.map((r) => (
             <TableRow key={r.id}>
               <TableCell>{r.status}</TableCell>
-              <TableCell>{fmt(r.startedAt)}</TableCell>
+              <TableCell className="whitespace-normal sm:whitespace-nowrap">{fmt(r.startedAt)}</TableCell>
               <TableCell>{duration(r)}</TableCell>
               <TableCell>{r.exitCode ?? "-"}</TableCell>
             </TableRow>
@@ -61,7 +61,7 @@ export function AppHistory({ appId }: { appId: string }) {
         </TableBody>
       </Table>
       {pages > 1 && (
-        <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-3 text-sm">
           <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
           <span>Page {page} of {pages}</span>
           <Button variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>

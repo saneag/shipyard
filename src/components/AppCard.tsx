@@ -144,9 +144,6 @@ export function AppCard({
           </Badge>
         </label>
         <div className='flex flex-wrap items-center gap-2'>
-          {!app.selfDeploy && app.id !== 'shipyard' && (
-            <MaintenanceControl id={app.id} name={app.name} status={app.maintenance} onChange={onMaintenanceChange} />
-          )}
           {(app.activeRun || logsRunId) && (
             <Button
               variant='outline'
@@ -191,7 +188,7 @@ export function AppCard({
               </Button>
             </>
           )}
-          {(app.url || app.repos.length > 0) && (
+          {(app.url || app.repos.length > 0 || (!app.selfDeploy && app.id !== 'shipyard')) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -213,6 +210,9 @@ export function AppCard({
                       Open app
                     </a>
                   </DropdownMenuItem>
+                )}
+                {!app.selfDeploy && app.id !== 'shipyard' && (
+                  <MaintenanceControl id={app.id} name={app.name} status={app.maintenance} onChange={onMaintenanceChange} />
                 )}
                 {app.repos.length > 0 && (
                   <DropdownMenuLabel>GitHub</DropdownMenuLabel>

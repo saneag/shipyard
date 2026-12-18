@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Construction, Globe } from "lucide-react";
 import type { MaintenanceStatus } from "@/lib/maintenance";
-import { Button } from "./ui/button";
+import { DropdownMenuItem } from "./ui/dropdown-menu";
 
 export function MaintenanceControl({ id, name, status, onChange }: {
   id: string;
@@ -38,21 +38,22 @@ export function MaintenanceControl({ id, name, status, onChange }: {
   };
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button
-        variant="outline"
+    <>
+      <DropdownMenuItem
         disabled={busy || unavailable}
         aria-label={`${enabled ? "Open to public" : "Under construction"}: ${name}`}
-        aria-pressed={!!enabled}
         title={status?.configured
           ? status.error ?? (enabled ? "Restore public access" : "Block public access; your home network keeps access")
           : "Set up the Nginx maintenance gate in apps.yaml first"}
-        onClick={switchMode}
+        onSelect={(event) => {
+          event.preventDefault();
+          void switchMode();
+        }}
       >
         {enabled ? <Globe /> : <Construction />}
         {busy ? "Switching…" : unavailable ? "Maintenance: setup required" : enabled ? "Open to public" : "Under construction"}
-      </Button>
-      {error && <span role="alert" className="max-w-64 text-xs text-red-400">{error}</span>}
-    </div>
+      </DropdownMenuItem>
+      {error && <div role="alert" className="max-w-64 px-2 py-1 text-xs text-red-400">{error}</div>}
+    </>
   );
 }

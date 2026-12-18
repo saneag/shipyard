@@ -86,7 +86,7 @@ The service user needs passwordless sudo for that command (the home server alrea
 
 ### Under-construction mode
 
-Every project except Shipyard has an Under construction button. Once its Nginx gate is installed, it closes public access while allowing your home network to keep using the app and APIs. Open to public restores access. Deploying or restarting the app does not reset the mode. The app stays running, so scheduled/background jobs continue.
+Every project except Shipyard has an Under construction action in its three-dot menu. Once its Nginx gate is installed, it closes public access while allowing your home network to keep using the app and APIs. Open to public restores access. Deploying or restarting the app does not reset the mode. The app stays running, so scheduled/background jobs continue.
 
 Unconfigured projects show a disabled setup button. Shipyard writes a persistent flag; **the flag alone cannot block traffic**. Install the gate on every website, API and SDK listener before adding `maintenance` to that project's `apps.yaml` entry:
 

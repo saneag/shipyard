@@ -37,6 +37,17 @@ describe("loadConfig", () => {
     expect(() => loadConfig(cfg, bin)).toThrow(/Duplicate app id: blog/);
   });
 
+  it("validates maintenance flag paths and excludes Shipyard", () => {
+    const valid = setup((s) => `apps:\n${app(s)}    maintenance:\n      flagFile: ${s}.enabled\n`);
+    expect(loadConfig(valid.cfg, valid.bin)[0].maintenance?.flagFile).toBe(`${valid.script}.enabled`);
+    const relative = setup((s) => `apps:\n${app(s)}    maintenance:\n      flagFile: relative.enabled\n`);
+    expect(() => loadConfig(relative.cfg, relative.bin)).toThrow(/absolute path/);
+    const self = setup((s) => `apps:\n${app(s)}    selfDeploy: true\n    maintenance:\n      flagFile: ${s}.enabled\n`);
+    expect(() => loadConfig(self.cfg, self.bin)).toThrow(/Shipyard/);
+    const duplicate = setup((s) => `apps:\n${app(s)}    maintenance:\n      flagFile: ${s}.enabled\n${app(s, "other")}    maintenance:\n      flagFile: ${s}.enabled\n`);
+    expect(() => loadConfig(duplicate.cfg, duplicate.bin)).toThrow(/Duplicate maintenance flag/);
+  });
+
   it("rejects a script outside the bin dir", () => {
     const { cfg, bin, dir } = setup((s) => `apps:\n${app(s)}`);
     const outside = makeScript(dir, "evil.sh", "echo no");

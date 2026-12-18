@@ -14,6 +14,7 @@ const AppSchema = z.object({
   url: z.string().url().optional(),
   repo: z.union([RepoSchema, z.array(RepoSchema).min(1)]).optional(),
   selfDeploy: z.boolean().optional(),
+  maintenance: z.object({ flagFile: z.string().min(1) }).optional(),
 });
 const FileSchema = z.object({ apps: z.array(AppSchema).min(1) });
 
@@ -27,10 +28,25 @@ export function loadConfig(configPath: string, binDir: string): AppConfig[] {
   const parsed = FileSchema.parse(parse(fs.readFileSync(configPath, "utf8")));
   const root = path.resolve(expandHome(binDir));
   const seen = new Set<string>();
+  const maintenanceFlags = new Set<string>();
 
   return parsed.apps.map((app) => {
     if (seen.has(app.id)) throw new Error(`Duplicate app id: ${app.id}`);
     seen.add(app.id);
+
+    if (app.maintenance) {
+      if (app.selfDeploy || app.id === "shipyard") {
+        throw new Error("Shipyard cannot be put under construction");
+      }
+      if (!path.isAbsolute(expandHome(app.maintenance.flagFile))) {
+        throw new Error(`Maintenance flag for ${app.id} must be an absolute path`);
+      }
+      app.maintenance.flagFile = path.resolve(expandHome(app.maintenance.flagFile));
+      if (maintenanceFlags.has(app.maintenance.flagFile)) {
+        throw new Error(`Duplicate maintenance flag for ${app.id}`);
+      }
+      maintenanceFlags.add(app.maintenance.flagFile);
+    }
 
     const script = path.resolve(expandHome(app.script));
     if (!script.startsWith(root + path.sep)) {

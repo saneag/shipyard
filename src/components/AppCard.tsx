@@ -32,6 +32,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ConsoleIcon } from './ConsoleIcon';
 import { LogViewer } from './LogViewer';
+import { MaintenanceControl } from './MaintenanceControl';
+import type { MaintenanceStatus } from '@/lib/maintenance';
 
 const DEPLOY_COLORS: Record<string, string> = {
   running: 'bg-amber-700',
@@ -56,6 +58,7 @@ export type AppInfo = {
   name: string;
   url: string | null;
   selfDeploy: boolean;
+  maintenance?: MaintenanceStatus;
   repos: { name: string; url: string }[];
   version:
     | { ok: true; data: Record<string, unknown> }
@@ -72,6 +75,7 @@ type Props = {
   queueDeploy?: boolean;
   onStopService: () => void;
   onStopDeployment: (runId: string) => void;
+  onMaintenanceChange: () => void | Promise<void>;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -99,6 +103,7 @@ export function AppCard({
   queueDeploy,
   onStopService,
   onStopDeployment,
+  onMaintenanceChange,
 }: Props) {
   const [logsRunId, setLogsRunId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -126,6 +131,11 @@ export function AppCard({
             title='Deployment status'>
             Deployment: {status}
           </Badge>
+          {app.maintenance?.configured && app.maintenance.enabled && (
+            <Badge className='bg-amber-700 text-white' title='Public access is closed; home network access is allowed'>
+              Under construction
+            </Badge>
+          )}
           <Badge
             className={`text-white ${SERVICE_COLORS[service]}`}
             data-testid='service-status'
@@ -134,6 +144,9 @@ export function AppCard({
           </Badge>
         </label>
         <div className='flex flex-wrap items-center gap-2'>
+          {!app.selfDeploy && app.id !== 'shipyard' && (
+            <MaintenanceControl id={app.id} name={app.name} status={app.maintenance} onChange={onMaintenanceChange} />
+          )}
           {(app.activeRun || logsRunId) && (
             <Button
               variant='outline'

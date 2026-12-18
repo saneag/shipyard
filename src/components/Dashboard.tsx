@@ -201,6 +201,7 @@ export function Dashboard() {
           queueDeploy={mode === "sequence"}
           onStopService={() => stopService([app.id], app.name)}
           onStopDeployment={(runId) => act(() => post(`/api/runs/${runId}/cancel`))}
+          onMaintenanceChange={refresh}
         />
       ))}
       </div>

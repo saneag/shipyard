@@ -5,9 +5,6 @@ apps:
     versionUrl: https://blog.example.com/version
     url: https://blog.example.com
     repo: your-user/blog
-    # Add only after installing the Nginx gate on every website/API listener.
-    # maintenance:
-    #   flagFile: /var/lib/shipyard-maintenance/blog.enabled
   - id: shipyard
     name: Shipyard
     script: ~/bin/shipyard

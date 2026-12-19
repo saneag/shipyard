@@ -179,8 +179,8 @@ server {
             listener = re.search(r'\blisten\s+(\d+)', section)[1]
             kind = 'api' if listener == '8081' else 'web'
             extra = f'\n  include /etc/nginx/conf.d/shipyard-{kind}.inc;\n'
-            # Prevent Cloudflare from retaining fresh app/asset responses.
-            extra += '  proxy_hide_header Cache-Control;\n  proxy_hide_header Expires;\n  add_header Cache-Control "no-store" always;\n'
+            # Preserve the app's normal caching policy. Only maintenance responses
+            # carry no-store; full closure also requires a temporary CDN bypass.
             normal = normal[:match.end()] + extra + normal[match.end():]
         write(config_dir / 'default.conf', 'include /etc/nginx/conf.d/shipyard-http.inc;\n' + normal, uid, gid)
         volumes = [f'{config_dir}:/etc/nginx/conf.d:ro', f'{flags}:/var/lib/shipyard-maintenance:ro']

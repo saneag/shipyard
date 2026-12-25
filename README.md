@@ -80,7 +80,7 @@ Run `python3 -m unittest tests/deploy_shipyard_test.py` for the launcher tests.
 
 ### Backend logs
 
-Open **Logs** from an app’s **More** menu to search its runtime logs, change the time range, or refresh the results. The [local Grafana stack](deploy/logging/README.md) collects these logs from the six Docker backends and the Shipyard systemd journal.
+Open **Logs** from an app’s **More** menu. **Requests** shows HTTP methods, route templates, status codes, response times, and status counts for the selected time range. Select a status count to filter the list. **Runtime** shows application output such as startup messages and error details. The [local Grafana stack](deploy/logging/README.md) collects both from Docker and the Shipyard systemd journal.
 
 ### Starting Docker from the website
 

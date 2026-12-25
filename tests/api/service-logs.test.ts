@@ -56,7 +56,9 @@ describe("app runtime logs", () => {
     const url = new URL(String(fetchLoki.mock.calls[0][0]));
 
     expect(url.pathname).toBe("/loki/api/v1/query_range");
-    expect(url.searchParams.get("query")).toBe(`{service_name="personal-cv"} |= ${JSON.stringify(search)}`);
+    expect(url.searchParams.get("query")).toBe(
+      `{service_name="personal-cv"} != ${JSON.stringify('"event":"http_request"')} |= ${JSON.stringify(search)}`,
+    );
     expect(url.searchParams.get("since")).toBe("15m");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({
@@ -73,7 +75,35 @@ describe("app runtime logs", () => {
     const response = await searchLogs("intercon");
 
     expect(new URL(String(fetchLoki.mock.calls[0][0])).searchParams.get("query"))
-      .toBe('{service_name="custom-api"}');
+      .toContain('{service_name="custom-api"}');
     expect(response.status).toBe(502);
+  });
+
+  it("returns HTTP statuses and independent counts for the selected interval", async () => {
+    const line = JSON.stringify({ event: "http_request", method: "GET", route: "/api/hf/posts", status: 200, latencyMs: 3 });
+    fetchLoki
+      .mockResolvedValueOnce(Response.json({
+        status: "success",
+        data: { resultType: "vector", result: [
+          { metric: { status_class: "2xx" }, value: [1700000000, "6"] },
+          { metric: { status_class: "5xx" }, value: [1700000000, "2"] },
+        ] },
+      }))
+      .mockResolvedValueOnce(Response.json({
+        status: "success",
+        data: { resultType: "streams", result: [{ values: [["1700000000000000011", line]] }] },
+      }));
+
+    const response = await searchLogs("cv", "view=requests&status=2xx&range=15m");
+    const countsUrl = new URL(String(fetchLoki.mock.calls[0][0]));
+    const logsUrl = new URL(String(fetchLoki.mock.calls[1][0]));
+    expect(countsUrl.pathname).toBe("/loki/api/v1/query");
+    expect(countsUrl.searchParams.get("query")).toContain("[15m]");
+    expect(logsUrl.searchParams.get("query")).toContain('status =~ "2[0-9][0-9]"');
+    expect(await response.json()).toEqual({
+      entries: [{ timestamp: "2023-11-14T22:13:20.000Z", line: "GET /api/hf/posts · 3 ms", status: 200 }],
+      hasMore: false,
+      requestCounts: { "2xx": 6, "5xx": 2 },
+    });
   });
 });

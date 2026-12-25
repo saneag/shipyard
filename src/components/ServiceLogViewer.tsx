@@ -15,20 +15,26 @@ import {
   defaultLogRange,
   logRanges,
   maxLogSearchLength,
+  requestStatuses,
   type LogRange,
+  type LogView,
+  type RequestStatus,
   type ServiceLogs,
 } from "@/lib/service-logs";
 
 type Result = { logs: ServiceLogs } | { error: string };
+type Filters = { q: string; range: LogRange; view: LogView; status?: RequestStatus };
 
 export function ServiceLogViewer({ appId }: { appId: string }) {
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<{ q: string; range: LogRange }>({ q: "", range: defaultLogRange });
+  const [filters, setFilters] = useState<Filters>({ q: "", range: defaultLogRange, view: "requests" });
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams(filters);
+    const { status, ...query } = filters;
+    const params = new URLSearchParams(query);
+    if (status) params.set("status", status);
 
     async function load() {
       try {
@@ -58,6 +64,22 @@ export function ServiceLogViewer({ appId }: { appId: string }) {
 
   return (
     <>
+      <div className="flex gap-2" role="group" aria-label="Log view">
+        {(["requests", "runtime"] as const).map((view) => (
+          <Button
+            key={view}
+            variant={filters.view === view ? "secondary" : "ghost"}
+            aria-pressed={filters.view === view}
+            onClick={() => {
+              if (filters.view === view) return;
+              setSearch("");
+              loadFilters({ view, q: "", range: filters.range });
+            }}
+          >
+            {view === "requests" ? "Requests" : "Runtime"}
+          </Button>
+        ))}
+      </div>
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
@@ -101,6 +123,24 @@ export function ServiceLogViewer({ appId }: { appId: string }) {
           <RefreshCw />
         </Button>
       </form>
+      {filters.view === "requests" && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by HTTP status">
+          {requestStatuses.map(({ value, label }) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={filters.status === value ? "secondary" : "outline"}
+              aria-pressed={filters.status === value}
+              onClick={() => loadFilters({
+                ...filters,
+                status: filters.status === value ? undefined : value,
+              })}
+            >
+              {label} {logs ? (logs.requestCounts?.[value] ?? 0) : "–"}
+            </Button>
+          ))}
+        </div>
+      )}
       <div
         role="region"
         aria-label="Log results"
@@ -111,15 +151,23 @@ export function ServiceLogViewer({ appId }: { appId: string }) {
         {!result && <p role="status" className="p-3 text-sm text-muted-foreground">Loading logs…</p>}
         {result && "error" in result && <p role="alert" className="p-3 text-sm text-red-400">{result.error}</p>}
         {logs?.entries.length === 0 && (
-          <p role="status" className="p-3 text-sm text-muted-foreground">No logs match this search and time range.</p>
+          <p role="status" className="p-3 text-sm text-muted-foreground">
+            {filters.view === "requests" ? "No HTTP requests match these filters." : "No logs match this search and time range."}
+          </p>
         )}
         {!!logs?.entries.length && (
           <ul className="divide-y divide-border font-mono text-xs">
-            {logs.entries.map(({ timestamp, line }, index) => (
+            {logs.entries.map(({ timestamp, line, status }, index) => (
               <li key={`${timestamp}-${index}`} className="flex flex-col gap-x-4 gap-y-1 p-2 sm:flex-row">
                 <time dateTime={timestamp} className="shrink-0 whitespace-nowrap text-muted-foreground">
                   {new Date(timestamp).toLocaleString()}
                 </time>
+                {status !== undefined && (
+                  <span className={
+                    status >= 500 ? "text-red-400" : status >= 400 ? "text-amber-400"
+                      : status < 300 ? "text-green-400" : "text-sky-400"
+                  }>{status}</span>
+                )}
                 <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{line}</span>
               </li>
             ))}

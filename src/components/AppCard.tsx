@@ -133,7 +133,7 @@ export function AppCard({
           <Badge
             className={`text-white ${SERVICE_COLORS[service]}`}
             data-testid='service-status'
-            title='Service status'>
+            title='Cached version check; refreshed after a deploy or stop attempt'>
             Service: {service}
           </Badge>
         </label>

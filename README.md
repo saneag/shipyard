@@ -78,6 +78,10 @@ Add Shipyard to `apps.yaml` with `selfDeploy: true`, script `~/bin/shipyard` and
 
 Run `python3 -m unittest tests/deploy_shipyard_test.py` for the launcher tests.
 
+### Version checks
+
+Each app's version response is cached in Shipyard's database, including failed checks. Dashboard updates and additional browser tabs reuse that response without polling the app's version endpoint. The first lookup fetches it; after a deploy or stop attempt finishes, the next dashboard update refreshes only that app. Failed and cancelled attempts also refresh it because they may have changed the running service. Cached versions survive Shipyard restarts. Changing an app's configured version URL also refreshes its entry. The service badge reflects the cached check, not continuous health monitoring; deployments outside Shipyard are not detected automatically.
+
 ### Backend logs
 
 Open **Logs** from an app’s **More** menu. **Requests** shows HTTP methods, route templates, status codes, response times, and status counts for the selected time range. Select a status count to filter the list. **Runtime** shows application output such as startup messages and error details. The [local Grafana stack](deploy/logging/README.md) collects both from Docker and the Shipyard systemd journal.

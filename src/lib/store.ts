@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { and, asc, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import type { Db } from "./db";
-import { authState, batches, runs, type BatchMode, type Run } from "./schema";
+import { appVersions, authState, batches, runs, type BatchMode, type Run } from "./schema";
+import type { VersionInfo } from "./version";
 
 export type { Run } from "./schema";
 
@@ -96,6 +97,22 @@ export class Store {
 
   lastRunForApp(appId: string): Run | undefined {
     return this.listRuns({ appId, limit: 1 })[0];
+  }
+
+  lastCompletedRunForApp(appId: string): Run | undefined {
+    return this.db.select().from(runs)
+      .where(and(eq(runs.appId, appId), inArray(runs.status, ["success", "failed", "cancelled"])))
+      .orderBy(desc(runs.createdAt), desc(sql`rowid`))
+      .get();
+  }
+
+  cachedVersion(appId: string) {
+    return this.db.select().from(appVersions).where(eq(appVersions.appId, appId)).get();
+  }
+
+  cacheVersion(appId: string, cacheKey: string, version: VersionInfo): void {
+    this.db.insert(appVersions).values({ appId, cacheKey, version })
+      .onConflictDoUpdate({ target: appVersions.appId, set: { cacheKey, version } }).run();
   }
 
   listActiveRuns(): Run[] {

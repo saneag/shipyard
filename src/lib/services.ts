@@ -7,8 +7,9 @@ import { pruneOldRuns, retentionDays } from "./prune";
 import { Runner } from "./runner";
 import { Scheduler } from "./scheduler";
 import { Store } from "./store";
+import { VersionCache } from "./version-cache";
 
-type Services = { store: Store; runner: Runner; scheduler: Scheduler; apps: AppConfig[] };
+type Services = { store: Store; runner: Runner; scheduler: Scheduler; apps: AppConfig[]; versions: VersionCache };
 
 const g = globalThis as unknown as { __shipyardServices?: Services };
 
@@ -35,5 +36,5 @@ export function getServices(): Services {
   };
   prune();
   setInterval(prune, 24 * 60 * 60 * 1000).unref();
-  return (g.__shipyardServices = { store, runner, scheduler, apps });
+  return (g.__shipyardServices = { store, runner, scheduler, apps, versions: new VersionCache(store) });
 }

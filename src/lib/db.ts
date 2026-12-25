@@ -28,6 +28,11 @@ export function openDb(file: string) {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       sessions_valid_after INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS app_versions (
+      app_id TEXT PRIMARY KEY,
+      cache_key TEXT NOT NULL,
+      version TEXT NOT NULL
+    );
   `);
   return drizzle(sqlite, { schema });
 }

@@ -1,4 +1,5 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { VersionInfo } from "./version";
 
 export const RUN_STATUSES = ["queued", "running", "success", "failed", "cancelled"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
@@ -29,6 +30,12 @@ export const runs = sqliteTable("runs", {
 export const authState = sqliteTable("auth_state", {
   id: integer("id").primaryKey(),
   sessionsValidAfter: integer("sessions_valid_after").notNull(),
+});
+
+export const appVersions = sqliteTable("app_versions", {
+  appId: text("app_id").primaryKey(),
+  cacheKey: text("cache_key").notNull(),
+  version: text("version", { mode: "json" }).$type<VersionInfo>().notNull(),
 });
 
 export type Run = typeof runs.$inferSelect;

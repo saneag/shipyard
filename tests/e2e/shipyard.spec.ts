@@ -54,7 +54,9 @@ test("shows an open-app link only for apps with a url", async ({ page }) => {
   await page.getByRole("button", { name: "Fast A more actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Open app" })).toHaveAttribute("target", "_blank");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Fast B more actions" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Fast B more actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Open app" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Logs", exact: true })).toBeVisible();
 });
 
 test("stops a running deploy", async ({ page }) => {

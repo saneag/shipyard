@@ -5,6 +5,8 @@ apps:
     versionUrl: https://blog.example.com/version
     url: https://blog.example.com
     repo: your-user/blog
+    # Optional when the Loki service_name differs from the app id.
+    logService: blog-api
   - id: shipyard
     name: Shipyard
     script: ~/bin/shipyard

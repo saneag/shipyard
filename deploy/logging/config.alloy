@@ -1,0 +1,64 @@
+discovery.docker "backends" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "backends" {
+  targets = discovery.docker.backends.targets
+
+  rule {
+    source_labels = [
+      "__meta_docker_container_label_com_docker_compose_project",
+      "__meta_docker_container_label_com_docker_compose_service",
+    ]
+    regex  = "(belot|toggle-ctrl|dream-car|commercial-review|friendo|friendo-be);api|personal-cv;web"
+    action = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["service_name"]
+    regex         = "friendo-be"
+    target_label  = "service_name"
+    replacement   = "friendo"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.+)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "backends" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.backends.output
+  labels     = { source = "docker" }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.source.journal "shipyard" {
+  path       = "/host/journal"
+  matches    = "_SYSTEMD_UNIT=shipyard.service"
+  max_age    = "168h"
+  labels     = { service_name = "shipyard", source = "journal", unit_scope = "system" }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.source.journal "shipyard_user" {
+  path       = "/host/journal"
+  matches    = "_SYSTEMD_USER_UNIT=shipyard.service"
+  max_age    = "168h"
+  labels     = { service_name = "shipyard", source = "journal", unit_scope = "user" }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

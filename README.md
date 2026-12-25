@@ -78,6 +78,10 @@ Add Shipyard to `apps.yaml` with `selfDeploy: true`, script `~/bin/shipyard` and
 
 Run `python3 -m unittest tests/deploy_shipyard_test.py` for the launcher tests.
 
+### Backend logs
+
+Open **Logs** from an app’s **More** menu to search its runtime logs, change the time range, or refresh the results. The [local Grafana stack](deploy/logging/README.md) collects these logs from the six Docker backends and the Shipyard systemd journal.
+
 ### Starting Docker from the website
 
 The dashboard shows whether Docker is active and whether the drive at `SHIPYARD_HDD_MOUNT` (default `/srv/hdd`) is mounted. When Docker is inactive a Start Docker button appears; it asks for confirmation and runs `sudo -n systemctl start docker`. Each attempt is appended to `data/docker-control.log`, and a failure sends an email (when `SHIPYARD_SMTP_*` is set). The button is Linux-only and is hidden elsewhere.

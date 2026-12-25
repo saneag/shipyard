@@ -11,6 +11,7 @@ const AppSchema = z.object({
   name: z.string().min(1),
   script: z.string().min(1),
   versionUrl: z.string().url(),
+  logService: z.string().trim().min(1).optional(),
   url: z.string().url().optional(),
   repo: z.union([RepoSchema, z.array(RepoSchema).min(1)]).optional(),
   selfDeploy: z.boolean().optional(),

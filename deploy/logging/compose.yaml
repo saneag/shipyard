@@ -1,0 +1,56 @@
+name: backend-logging
+
+services:
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3101:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./datasource.yaml:/etc/grafana/provisioning/datasources/loki.yaml:ro
+    depends_on:
+      - loki
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3102:3100"
+    command: ["-config.file=/etc/loki/backend-logs.yaml"]
+    volumes:
+      - loki-data:/loki
+      - ./loki.yaml:/etc/loki/backend-logs.yaml:ro
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - alloy-data:/var/lib/alloy/data
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SHIPYARD_JOURNAL_DIR:-/var/log/journal}
+        target: /host/journal
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      - loki
+
+volumes:
+  grafana-data:
+  loki-data:
+  alloy-data:

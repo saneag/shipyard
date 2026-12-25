@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ExternalLink,
   GitBranch,
@@ -10,6 +10,7 @@ import {
   OctagonX,
   Rocket,
   Square,
+  Terminal,
 } from 'lucide-react';
 import { AppHistory } from '@/components/AppHistory';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ConsoleIcon } from './ConsoleIcon';
 import { LogViewer } from './LogViewer';
+import { ServiceLogViewer } from './ServiceLogViewer';
 
 const DEPLOY_COLORS: Record<string, string> = {
   running: 'bg-amber-700',
@@ -101,6 +103,8 @@ export function AppCard({
   onStopDeployment,
 }: Props) {
   const [logsRunId, setLogsRunId] = useState<string | null>(null);
+  const [showServiceLogs, setShowServiceLogs] = useState(false);
+  const actionsButton = useRef<HTMLButtonElement>(null);
   const [showHistory, setShowHistory] = useState(false);
   const current = app.activeRun ?? app.lastRun;
   const status = current?.status ?? 'idle';
@@ -178,48 +182,54 @@ export function AppCard({
               </Button>
             </>
           )}
-          {(app.url || app.repos.length > 0) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant='outline'
-                  size='icon'
-                  title='More'
-                  aria-label={`${app.name} more actions`}>
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {app.url && (
-                  <DropdownMenuItem asChild>
-                    <a
-                      href={app.url}
-                      target='_blank'
-                      rel='noopener noreferrer'>
-                      <ExternalLink />
-                      Open app
-                    </a>
-                  </DropdownMenuItem>
-                )}
-                {app.repos.length > 0 && (
-                  <DropdownMenuLabel>GitHub</DropdownMenuLabel>
-                )}
-                {app.repos.map((repo) => (
-                  <DropdownMenuItem
-                    key={repo.url}
-                    asChild>
-                    <a
-                      href={repo.url}
-                      target='_blank'
-                      rel='noopener noreferrer'>
-                      <GitBranch />
-                      {repo.name}
-                    </a>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='outline'
+                size='icon'
+                ref={actionsButton}
+                title='More'
+                aria-label={`${app.name} more actions`}>
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              onCloseAutoFocus={(event) => {
+                if (showServiceLogs) event.preventDefault();
+              }}>
+              <DropdownMenuItem onSelect={() => setShowServiceLogs(true)}>
+                <Terminal />
+                Logs
+              </DropdownMenuItem>
+              {app.url && (
+                <DropdownMenuItem asChild>
+                  <a
+                    href={app.url}
+                    target='_blank'
+                    rel='noopener noreferrer'>
+                    <ExternalLink />
+                    Open app
+                  </a>
+                </DropdownMenuItem>
+              )}
+              {app.repos.length > 0 && (
+                <DropdownMenuLabel>GitHub</DropdownMenuLabel>
+              )}
+              {app.repos.map((repo) => (
+                <DropdownMenuItem
+                  key={repo.url}
+                  asChild>
+                  <a
+                    href={repo.url}
+                    target='_blank'
+                    rel='noopener noreferrer'>
+                    <GitBranch />
+                    {repo.name}
+                  </a>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {current && (
             <Button
               variant='outline'
@@ -260,6 +270,20 @@ export function AppCard({
           runId={logsRunId}
         />
       )}
+      <Dialog open={showServiceLogs} onOpenChange={setShowServiceLogs}>
+        <DialogContent
+          className='flex h-[min(42rem,85dvh)] flex-col p-4 sm:max-w-4xl sm:p-6'
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            actionsButton.current?.focus();
+          }}>
+          <DialogHeader className='pr-7'>
+            <DialogTitle>{app.name} logs</DialogTitle>
+            <DialogDescription className='sr-only'>Search runtime logs for {app.name}</DialogDescription>
+          </DialogHeader>
+          {showServiceLogs && <ServiceLogViewer appId={app.id} />}
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={showHistory}
         onOpenChange={setShowHistory}>

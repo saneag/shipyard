@@ -85,9 +85,3 @@ Each app's version response is cached in Shipyard's database, including failed c
 ### Backend logs
 
 Open **Logs** from an app’s **More** menu. **Requests** shows HTTP methods, route templates, status codes, response times, and status counts for the selected time range. Select a status count to filter the list. **Runtime** shows application output such as startup messages and error details. The [local Grafana stack](deploy/logging/README.md) collects both from Docker and the Shipyard systemd journal.
-
-### Starting Docker from the website
-
-The dashboard shows whether Docker is active and whether the drive at `SHIPYARD_HDD_MOUNT` (default `/srv/hdd`) is mounted. When Docker is inactive a Start Docker button appears; it asks for confirmation and runs `sudo -n systemctl start docker`. Each attempt is appended to `data/docker-control.log`, and a failure sends an email (when `SHIPYARD_SMTP_*` is set). The button is Linux-only and is hidden elsewhere.
-
-The service user needs passwordless sudo for that command (the home server already has it). If the drive is missing, mount it (`sudo mount -a`) before starting Docker, otherwise containers that bind-mount it fail again.

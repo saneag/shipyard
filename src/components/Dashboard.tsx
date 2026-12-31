@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { Layers, ListOrdered } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ServerStats } from "./ServerStats";
-import { DockerControl } from "./DockerControl";
 import { AppCard, serviceState, type AppInfo } from "./AppCard";
 
 async function post(url: string, body?: unknown): Promise<string | null> {
@@ -168,7 +167,6 @@ export function Dashboard() {
           <Button variant="destructive" onClick={stopAllDeployments}>Stop deployments</Button>
         )}
         <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:w-auto">
-          <DockerControl />
           <ServerStats />
         </div>
       </div>

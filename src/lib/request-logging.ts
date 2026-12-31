@@ -4,8 +4,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 const staticRoutes = new Set([
   "/api/apps",
   "/api/batches",
-  "/api/docker",
-  "/api/docker/start",
   "/api/runs",
   "/api/stats",
   "/api/version",
